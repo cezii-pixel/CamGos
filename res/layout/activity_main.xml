@@ -29,6 +29,7 @@
         android:layout_height="wrap_content"
         android:layout_alignBottom="@+id/preview"
         android:layout_toLeftOf="@+id/take_photo"
+        android:scaleX="0.8"
         />
 
     <!-- if we change the id switch_camera, or put another GUI item above this, we need to update the code for UI placement in MainActivity.java -->
