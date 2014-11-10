@@ -45,7 +45,7 @@ public class MyWidgetProvider extends AppWidgetProvider {
             // Get the layout for the App Widget and attach an on-click listener
             // to the button
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_layout);
-            views.setOnClickPendingIntent(R.id.launch_open_camera, pendingIntent);
+            views.setOnClickPendingIntent(R.id.widget_launch_open_camera, pendingIntent);
 			/*if( sharedPreferences.getBoolean(MainActivity.getShowWhenLockedPreferenceKey(), true) ) {
 				views.setTextViewText(R.id.launch_open_camera, "Open Camera (unlocked)");
 			}

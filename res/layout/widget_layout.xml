@@ -5,7 +5,7 @@
     android:orientation="horizontal" >
     
     <Button
-        android:id="@+id/launch_open_camera"
+        android:id="@+id/widget_launch_open_camera"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         style="@android:style/Widget.DeviceDefault.Button.Borderless"
