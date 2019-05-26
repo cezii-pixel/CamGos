@@ -1,9 +1,9 @@
-package net.sourceforge.opencamera.Preview.CameraSurface;
+package net.sourceforge.opencamera.preview.CameraSurface;
 
 import net.sourceforge.opencamera.MyDebug;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerException;
-import net.sourceforge.opencamera.Preview.Preview;
+import net.sourceforge.opencamera.preview.Preview;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
