@@ -117,7 +117,7 @@ public final class OfflineVideoStabilizationActivity extends Activity {
 
         addDivider(root, dp(25));
 
-        root.addView(sectionLabel("SOURCE VIDEO"));
+        root.addView(sectionLabel("Source video"));
         sourceValue = text("No video selected", 14, color(R.color.camgos_text_secondary));
         LinearLayout.LayoutParams sourceValueParams = params(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -133,7 +133,7 @@ public final class OfflineVideoStabilizationActivity extends Activity {
 
         addDivider(root, dp(25));
 
-        root.addView(sectionLabel("STABILIZED COPY"));
+        root.addView(sectionLabel("Stabilized copy"));
         outputValue = text("Saved as a separate MP4 file", 14,
                 color(R.color.camgos_text_secondary));
         LinearLayout.LayoutParams outputValueParams = params(
@@ -152,6 +152,7 @@ public final class OfflineVideoStabilizationActivity extends Activity {
 
         progressBar = new ProgressBar(this, null,
                 android.R.attr.progressBarStyleHorizontal);
+        progressBar.setContentDescription("Stabilization progress");
         progressBar.setMax(100);
         progressBar.setProgress(0);
         LinearLayout.LayoutParams progressBarParams = params(
