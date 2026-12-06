@@ -74,6 +74,10 @@ public final class CameraCapabilityReportActivity extends Activity {
         addSection(root, "Device");
         addValue(root, "Model", report.device.model);
         addValue(root, "Android", "API " + report.device.sdkInt);
+        addValue(root, "Legacy Camera1 cameras",
+                report.device.legacyCameraCount >= 0
+                        ? report.device.legacyCameraCount + " found; open/configuration not tested"
+                        : "Enumeration unavailable");
         addValue(root, "Primary ABI", report.device.primaryAbi);
         addValue(root, "App memory class", report.device.memoryClassMb + " MB");
         addValue(root, "Available RAM", report.device.availableRamMb + " MB");
@@ -116,6 +120,11 @@ public final class CameraCapabilityReportActivity extends Activity {
                                 ? "Candidate found; session not tested" : "Not advertised");
             }
         }
+
+        addDivider(root, 22);
+        addSection(root, "Video encoders");
+        addValue(root, "Advertised video encoders",
+                joinVideoEncoders(report.videoEncoders));
 
         addDivider(root, 22);
         addSection(root, "QHD / 120 FPS");
@@ -233,6 +242,24 @@ public final class CameraCapabilityReportActivity extends Activity {
         return result.toString();
     }
 
+
+
+    private String joinVideoEncoders(
+            List<CameraCapabilityRegistry.EncoderSnapshot> encoders) {
+        if (encoders == null || encoders.isEmpty()) {
+            return "No readable video encoder descriptors";
+        }
+        StringBuilder result = new StringBuilder();
+        int count = Math.min(10, encoders.size());
+        for (int i = 0; i < count; i++) {
+            if (i > 0) result.append("\\n");
+            result.append(encoders.get(i));
+        }
+        if (encoders.size() > count) {
+            result.append("\\n+").append(encoders.size() - count).append(" more encoders");
+        }
+        return result.toString();
+    }
 
     private String joinHighSpeedProfiles(
             List<CameraCapabilityRegistry.HighSpeedProfile> profiles) {
