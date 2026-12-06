@@ -8,9 +8,11 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.StatFs;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
@@ -259,7 +261,7 @@ public final class OfflineVideoStabilizationActivity extends Activity {
             progressText.setText("Ready");
             refreshControls();
         } else if (requestCode == REQUEST_OUTPUT_VIDEO) {
-            if (selected.equals(sourceUri)) {
+            if (refersToSameDocument(sourceUri, selected)) {
                 statusText.setText("Choose a different destination. The source cannot be overwritten.");
                 return;
             }
@@ -271,6 +273,12 @@ public final class OfflineVideoStabilizationActivity extends Activity {
 
     private void startProcessing() {
         if (processing || sourceUri == null || outputUri == null) {
+            return;
+        }
+        if (refersToSameDocument(sourceUri, outputUri)) {
+            statusText.setText("Choose a different destination. The source cannot be overwritten.");
+            outputUri = null;
+            refreshControls();
             return;
         }
         cancellation.set(false);
@@ -294,6 +302,7 @@ public final class OfflineVideoStabilizationActivity extends Activity {
                     throw new IOException("Unable to prepare the processing workspace.");
                 }
                 copyUriToFile(input, inputFile, 0.0f, 0.08f);
+                verifyProcessingStorage(inputFile);
 
                 checkCancelled();
                 OfflineVideoStabilizer.Result result = OfflineVideoStabilizer.process(
@@ -414,6 +423,56 @@ public final class OfflineVideoStabilizationActivity extends Activity {
             } catch (RuntimeException ignored) {
                 // Some document providers do not allow deletion of a created item.
             }
+        }
+    }
+
+    /**
+     * SAF providers may return different Uri strings for the same document.
+     * Compare provider document IDs when both URIs are document URIs so the
+     * output path cannot alias the selected source.
+     */
+    private boolean refersToSameDocument(Uri first, Uri second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        if (first.equals(second)) {
+            return true;
+        }
+        if (first.getAuthority() == null
+                || !first.getAuthority().equals(second.getAuthority())) {
+            return false;
+        }
+        try {
+            if (DocumentsContract.isDocumentUri(this, first)
+                    && DocumentsContract.isDocumentUri(this, second)) {
+                return DocumentsContract.getDocumentId(first).equals(
+                        DocumentsContract.getDocumentId(second));
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Not every content provider exposes standard document IDs.
+        }
+        return false;
+    }
+
+    /**
+     * Processing keeps the source copy and one encoded temporary MP4 at once.
+     * Fail early when cache storage is clearly insufficient instead of
+     * allowing a partial export to consume the remaining internal storage.
+     */
+    private void verifyProcessingStorage(File sourceCopy) throws IOException {
+        long sourceBytes = sourceCopy.length();
+        long requiredBytes;
+        try {
+            requiredBytes = Math.addExact(
+                    Math.multiplyExact(sourceBytes, 2L),
+                    64L * 1024L * 1024L);
+        } catch (ArithmeticException overflow) {
+            throw new IOException("The selected video is too large for this device's cache space.");
+        }
+        long availableBytes = new StatFs(getCacheDir().getAbsolutePath()).getAvailableBytes();
+        if (availableBytes < requiredBytes) {
+            throw new IOException("Not enough free storage for a safe stabilized copy. "
+                    + "Free space and try again.");
         }
     }
 
