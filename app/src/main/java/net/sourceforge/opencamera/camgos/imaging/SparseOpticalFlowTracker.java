@@ -22,6 +22,10 @@ public final class SparseOpticalFlowTracker {
     private static final int PYRAMID_LEVELS = 3;
     private static final int PATCH_RADIUS = 4;
     private static final int MAX_FEATURES = 160;
+    private static final int FEATURE_GRID_COLUMNS = 16;
+    private static final int FEATURE_GRID_ROWS = 12;
+    private static final int MAX_TRACKING_WIDTH = 640;
+    private static final int MAX_TRACKING_HEIGHT = 480;
     private static final int MIN_FEATURE_SPACING = 8;
     private static final float CORNER_THRESHOLD = 42.0f;
     private static final float FORWARD_BACKWARD_LIMIT = 1.35f;
@@ -194,9 +198,16 @@ public final class SparseOpticalFlowTracker {
             throw new IllegalArgumentException("Frame dimensions must match");
         }
 
-        Pyramid previousPyramid = new Pyramid(previous);
-        Pyramid currentPyramid = new Pyramid(current);
-        List<Point> features = detectCorners(previous);
+        // Keep the visual-tracking workload bounded on large camera streams.
+        // Motion is scaled back to original-frame pixels before it leaves this class.
+        GrayFrame trackingPrevious = downsampleForTracking(previous);
+        GrayFrame trackingCurrent = downsampleForTracking(current);
+        float scaleX = previous.width / (float) trackingPrevious.width;
+        float scaleY = previous.height / (float) trackingPrevious.height;
+
+        Pyramid previousPyramid = new Pyramid(trackingPrevious);
+        Pyramid currentPyramid = new Pyramid(trackingCurrent);
+        List<Point> features = detectCorners(trackingPrevious);
         List<Track> tracks = new ArrayList<>(features.size());
 
         for (Point feature : features) {
@@ -214,21 +225,54 @@ public final class SparseOpticalFlowTracker {
             }
         }
 
+        Motion reducedMotion;
         if (tracks.size() < 6) {
-            return new Motion(0.0f, 0.0f, 0.0f, 1.0f,
+            reducedMotion = new Motion(0.0f, 0.0f, 0.0f, 1.0f,
                     tracks.size(), 0, 0.0f);
+        } else {
+            reducedMotion = estimateSimilarity(tracks);
         }
-        return estimateSimilarity(tracks);
+        return new Motion(reducedMotion.dx * scaleX, reducedMotion.dy * scaleY,
+                reducedMotion.rotationRadians, reducedMotion.scale,
+                reducedMotion.trackedPoints, reducedMotion.inlierPoints,
+                reducedMotion.confidence);
+    }
+
+    private static GrayFrame downsampleForTracking(GrayFrame frame) {
+        GrayFrame reduced = frame;
+        while (reduced.width > MAX_TRACKING_WIDTH
+                || reduced.height > MAX_TRACKING_HEIGHT) {
+            reduced = Pyramid.downsample(reduced);
+        }
+        return reduced;
     }
 
     private static List<Point> detectCorners(GrayFrame frame) {
-        List<Corner> candidates = new ArrayList<>();
+        // Keep only the best corner in each grid cell. This bounds allocation
+        // regardless of image resolution and gives spatially distributed tracks.
+        Corner[] bestByCell = new Corner[FEATURE_GRID_COLUMNS * FEATURE_GRID_ROWS];
         for (int y = 3; y < frame.height - 3; y += 2) {
+            int row = Math.min(FEATURE_GRID_ROWS - 1,
+                    y * FEATURE_GRID_ROWS / frame.height);
             for (int x = 3; x < frame.width - 3; x += 2) {
                 float score = shiTomasiScore(frame, x, y);
-                if (score >= CORNER_THRESHOLD) {
-                    candidates.add(new Corner(x, y, score));
+                if (score < CORNER_THRESHOLD) {
+                    continue;
                 }
+                int column = Math.min(FEATURE_GRID_COLUMNS - 1,
+                        x * FEATURE_GRID_COLUMNS / frame.width);
+                int index = row * FEATURE_GRID_COLUMNS + column;
+                Corner existing = bestByCell[index];
+                if (existing == null || score > existing.score) {
+                    bestByCell[index] = new Corner(x, y, score);
+                }
+            }
+        }
+
+        List<Corner> candidates = new ArrayList<>(bestByCell.length);
+        for (Corner corner : bestByCell) {
+            if (corner != null) {
+                candidates.add(corner);
             }
         }
         Collections.sort(candidates, new Comparator<Corner>() {
@@ -238,7 +282,7 @@ public final class SparseOpticalFlowTracker {
             }
         });
 
-        List<Point> selected = new ArrayList<>(MAX_FEATURES);
+        List<Point> selected = new ArrayList<>(Math.min(MAX_FEATURES, candidates.size()));
         int spacingSquared = MIN_FEATURE_SPACING * MIN_FEATURE_SPACING;
         for (Corner candidate : candidates) {
             boolean tooClose = false;
