@@ -3,6 +3,7 @@ package net.sourceforge.opencamera.camgos;
 
 import net.sourceforge.opencamera.camgos.capability.FeatureExecutionPlanner;
 import net.sourceforge.opencamera.camgos.imaging.MotionSmoothingFilter;
+import net.sourceforge.opencamera.camgos.imaging.Nv21FrameWarper;
 import net.sourceforge.opencamera.camgos.imaging.SparseOpticalFlowTracker;
 
 import org.junit.Test;
