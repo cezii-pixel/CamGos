@@ -1,0 +1,61 @@
+name: Import Open Camera upstream
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Verified Open Camera SourceForge commit SHA"
+        required: true
+        default: "0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e"
+      target_branch:
+        description: "New clean upstream branch"
+        required: true
+        default: "upstream/open-camera-1.56.2"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: camgos-upstream-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+          [[ "$UPSTREAM_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "upstream_ref must be a 40-character commit SHA"; exit 1; }
+          [[ "$TARGET_BRANCH" =~ ^upstream/[a-zA-Z0-9._/-]+$ ]] || { echo "target_branch must start with upstream/"; exit 1; }
+
+      - name: Clone official SourceForge repository
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          git clone https://git.code.sf.net/p/opencamera/code upstream
+          git -C upstream checkout --detach "$UPSTREAM_REF"
+          test -f upstream/settings.gradle
+          test -f upstream/app/build.gradle
+
+      - name: Push clean upstream snapshot and history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+          cd upstream
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$TARGET_BRANCH" >/dev/null 2>&1; then
+            echo "Target branch already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git remote add camgos "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git switch -c "$TARGET_BRANCH"
+          git push camgos "HEAD:refs/heads/$TARGET_BRANCH"
