@@ -28,8 +28,11 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 - `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED execution states.
 - `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight checks for QHD/120 requests.
+- `CameraCapabilityRegistry`: per-camera Camera2 features, advertised video/high-speed stream profiles, codec preflight, device memory, ABI, gyroscope and thermal inventory.
+- `CameraCapabilityReportActivity`: on-device report linked from Settings > Video > Device capabilities. High-speed support is shown as a candidate, not a validated capture mode.
+- `AdaptiveProcessingBudget`: checks current memory and thermal conditions before offline stabilization and selects a lower optical-flow working size on constrained devices.
 - `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC similarity-motion estimation.
-- Bounded tracking: input is reduced to at most 640×480 with a fixed-grid feature budget; translation is scaled back to original-frame pixels.
+- Bounded tracking: input is reduced to a device-selected ceiling of 320×240, 480×360, or 640×480 with a fixed-grid feature budget; translation is scaled back to original-frame pixels.
 - `MotionSmoothingFilter`: bounded-window path smoothing and crop estimate.
 - `Nv21FrameWarper`: luma/chroma warp with safe crop; it rejects transforms that would expose invalid frame borders.
 - `OfflineVideoStabilizer`: recorded-video decode, tracking, warp, re-encode, audio remux, cancellation, progress, and memory checks.
@@ -41,7 +44,7 @@ The latest CI run on December 6, 2026 passed all 12 JVM unit tests, assembled th
 
 [Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47668031089)
 
-The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. These hardening changes passed build and JVM CI. They have not yet been validated with real source videos on physical phones.
+The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The latest build/test status is recorded in the project plan and CI run. Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
 
 ## Remaining work
 
@@ -50,6 +53,7 @@ The offline processor now retains each preceding frame for optical-flow tracking
 - Actual constrained high-speed capture-session validation for QHD/120.
 - AI telephoto model, burst alignment/fusion, and tiled super-resolution runtime.
 - Full viewfinder redesign and additional camera-control integration.
+- Full adaptive scheduler, including thermal monitoring while a job is running, cross-screen/process job serialization, resumable jobs and measured GPU/NNAPI execution.
 - API 23 legacy-device, low-memory, thermal, and storage-pressure validation.
 - Release signing, privacy/security review, and GPL corresponding-source packaging.
 
