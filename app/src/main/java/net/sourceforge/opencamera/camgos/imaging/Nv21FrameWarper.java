@@ -104,7 +104,7 @@ public final class Nv21FrameWarper {
         byte[] output = new byte[expectedLength];
 
         warpLuma(source, output, width, height, transform, crop);
-        warpChroma(source, output, width, height, lumaSize,
+        warpChroma(source, output, width, lumaSize,
                 chromaWidth, chromaHeight, transform, crop);
 
         return new WarpedFrame(output, width, height, crop);
