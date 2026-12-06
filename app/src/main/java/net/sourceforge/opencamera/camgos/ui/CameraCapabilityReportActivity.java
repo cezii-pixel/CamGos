@@ -110,6 +110,7 @@ public final class CameraCapabilityReportActivity extends Activity {
                         String.format(java.util.Locale.US, "%.1f×", camera.maxDigitalZoom));
                 addValue(root, "Focal lengths", camera.focalLengths);
                 addValue(root, "Video output sizes", joinVideoSizes(camera.videoSizes));
+                addValue(root, "High-speed profiles", joinHighSpeedProfiles(camera.highSpeedProfiles));
                 addValue(root, "QHD/120 camera preflight",
                         camera.qhd120CameraPreflight
                                 ? "Candidate found; session not tested" : "Not advertised");
@@ -228,6 +229,24 @@ public final class CameraCapabilityReportActivity extends Activity {
         }
         if (sizes.size() > count) {
             result.append(", +").append(sizes.size() - count);
+        }
+        return result.toString();
+    }
+
+
+    private String joinHighSpeedProfiles(
+            List<CameraCapabilityRegistry.HighSpeedProfile> profiles) {
+        if (profiles == null || profiles.isEmpty()) {
+            return "No constrained high-speed profiles reported";
+        }
+        StringBuilder result = new StringBuilder();
+        int count = Math.min(6, profiles.size());
+        for (int i = 0; i < count; i++) {
+            if (i > 0) result.append("\\n");
+            result.append(profiles.get(i));
+        }
+        if (profiles.size() > count) {
+            result.append("\\n+").append(profiles.size() - count).append(" more profiles");
         }
         return result.toString();
     }
