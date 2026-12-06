@@ -83,6 +83,29 @@ Bounded work queues, cancellation, thermal pause, and memory budget. Capture has
 6. Output is saved with metadata indicating native or computational processing.
 7. Diagnostics record performance and any fallback.
 
+
+## Implemented source-level components
+
+The first implementation pass is committed on `camgos/base-1.56.2`:
+
+- `camgos/capability/FeatureExecutionPlanner`: maps feature requests to NATIVE, LIVE, DEFERRED, EMULATED, or UNSUPPORTED with a human-readable reason.
+- `camgos/capability/CameraCapabilityProbe`: checks camera video sizes/FPS ranges and MediaCodec size/rate compatibility before a native QHD/120 request is offered.
+- `camgos/imaging/SparseOpticalFlowTracker`: grayscale Shi-Tomasi feature selection, pyramidal Lucas-Kanade tracking, forward/backward rejection, and RANSAC similarity-motion estimation.
+- `camgos/imaging/MotionSmoothingFilter`: bounded-window path smoothing and a correction/crop estimate.
+- `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, and filter reset.
+
+These are **source-level foundations**, not yet a complete live stabilization or computational photography feature. The motion tracker currently returns a motion estimate; the application still needs a real timestamped video frame source, post-recording decode/warp/encode pipeline, edge-safe pixel warp, audio preservation/remux, cancellation, metadata, and memory/thermal controls before users can select and use video stabilization.
+
+The capability probe is a preflight check, not a guarantee that a configured camera capture session will start. Actual session configuration and recording must still be attempted and failures reported. Hardware capability snapshots should be cached per camera and device/API session.
+
+## Current integration boundaries
+
+- The upstream camera controller, preview, image saver, and recorder remain the source of truth for capture compatibility.
+- New CamGo packages do not replace or fork the camera backends.
+- Rebranding changes application identity and resource tokens only; it does not claim a full viewfinder redesign.
+- Visual stabilization is not yet wired into the recorder or settings UI.
+- AI telephoto, 12K tiled upscaling, GPU warping, and model runtime are planned, not implemented.
+
 ## Legacy safety
 
 - Camera1 must remain usable if Camera2 initialization fails.
