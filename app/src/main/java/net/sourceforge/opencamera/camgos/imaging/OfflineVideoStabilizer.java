@@ -707,14 +707,13 @@ public final class OfflineVideoStabilizer {
             throw new IOException("The decoder did not return three YUV planes.");
         }
 
-        final int ySize;
-        final int frameSize;
-        try {
-            ySize = Math.multiplyExact(width, height);
-            frameSize = Math.addExact(ySize, ySize / 2);
-        } catch (ArithmeticException e) {
-            throw new IOException("The decoded frame dimensions overflow.", e);
+        long pixelCount = (long) width * (long) height;
+        long frameBytes = pixelCount + pixelCount / 2L;
+        if (pixelCount > Integer.MAX_VALUE || frameBytes > Integer.MAX_VALUE) {
+            throw new IOException("The decoded frame dimensions exceed the supported buffer size.");
         }
+        final int ySize = (int) pixelCount;
+        final int frameSize = (int) frameBytes;
         byte[] nv21 = new byte[frameSize];
         copyPlaneToLuma(planes[0], crop, width, height, nv21);
         copyChromaToNv21(planes[1], planes[2], crop, width, height, ySize, nv21);
