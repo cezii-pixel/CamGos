@@ -17,6 +17,12 @@
         android:defaultValue="false"
         />
 
+    <Preference
+        android:key="preference_camgos_stabilize_video"
+        android:title="@string/camgos_stabilize_video"
+        android:summary="@string/camgos_stabilize_video_summary"
+        />
+
     <ListPreference
         android:key="preference_video_output_format"
         android:title="@string/preference_video_output_format"
