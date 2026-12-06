@@ -22,6 +22,7 @@ The latest CI run completed successfully on December 6, 2026:
 - Bounded tracking input: frames are reduced to at most 640×480 and feature candidates are kept to a fixed grid budget; returned translation is scaled to original frame pixels.
 - `MotionSmoothingFilter`: bounded-window trajectory smoothing and crop estimate.
 - `Nv21FrameWarper`: offline NV21 luma/chroma warp with automatic border-safe crop and rejection of excessive motion.
+- `OfflineVideoStabilizer`: source-level post-recording decode, visual tracking, warp, re-encode, audio remux, timestamp preservation, cancellation, and bounded-memory checks. It is not yet connected to a user-facing action or validated on physical video files.
 - JVM tests for capability decisions, translation tracking, high-resolution coordinate scaling, blank-frame rejection, smoother reset, and NV21 warp boundaries.
 
 ## What is not complete yet
