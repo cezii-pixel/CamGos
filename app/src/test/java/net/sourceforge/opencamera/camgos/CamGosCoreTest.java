@@ -39,8 +39,8 @@ public class CamGosCoreTest {
                 FeatureExecutionPlanner.Feature.FRAME_INTERPOLATION, lowEnd);
 
         assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, nativeVideo.mode);
-        assertEquals(FeatureExecutionPlanner.Mode.EMULATED, interpolation.mode);
-        assertTrue(interpolation.reason.contains("not native"));
+        assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, interpolation.mode);
+        assertTrue(interpolation.reason.contains("not integrated"));
     }
 
     @Test
@@ -323,4 +323,42 @@ public class CamGosCoreTest {
         assertTrue(policy.reason.contains("cool"));
     }
 
+
+    @Test
+    public void gpuAndNeuralApiAloneDoNotClaimAiTelephotoExists() {
+        FeatureExecutionPlanner.DeviceProfile computeDevice =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        false, false, false, true, true, true, 4096, 8.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.TELEPHOTO_ZOOM, computeDevice);
+
+        assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, decision.mode);
+        assertTrue(decision.reason.contains("not integrated"));
+    }
+
+    @Test
+    public void highMemoryDoesNotClaimTwelveKUpscalerExists() {
+        FeatureExecutionPlanner.DeviceProfile flagship =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        true, true, false, true, true, true, 8192, 5.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.UPSCALE_PHOTO_12K, flagship);
+
+        assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, decision.mode);
+    }
+
+    @Test
+    public void stabilizationIsNeverMarkedLiveBeforeCameraIntegration() {
+        FeatureExecutionPlanner.DeviceProfile powerfulDevice =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        true, true, false, true, true, true, 8192, 5.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.FEATURE_POINT_STABILIZATION,
+                powerfulDevice);
+
+        assertEquals(FeatureExecutionPlanner.Mode.DEFERRED, decision.mode);
+    }
 }
