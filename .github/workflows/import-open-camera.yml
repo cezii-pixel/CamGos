@@ -62,14 +62,13 @@ jobs:
           git init --quiet --object-format=sha256 upstream
           git -C upstream fast-import --quiet < "$RUNNER_TEMP/opencamera.fast-export"
           test "$(git -C upstream rev-parse --show-object-format)" = "sha256"
-          test -n "$(git -C upstream rev-parse --verify refs/heads/camgos-pinned^{commit})"
-          PINNED_SHA="$(git -C upstream rev-parse refs/heads/camgos-pinned)"
-          [[ "$PINNED_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "Converted commit is not a SHA-256 object ID"; exit 1; }
+          PINNED_SHA="$(git -C upstream rev-parse --verify refs/heads/camgos-pinned^{commit})"
+          [[ "$PINNED_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "Converted commit is not a SHA-256 object ID: $PINNED_SHA"; exit 1; }
           git -C upstream update-ref "refs/heads/$TARGET_BRANCH" "$PINNED_SHA"
-          echo "Converted GitHub SHA-256 commit: $PINNED_SHA"
+          echo "Converted SHA-256 commit: $PINNED_SHA"
           echo "Original SourceForge SHA-1 commit: $UPSTREAM_REF"
 
-      - name: Push converted upstream history
+      - name: Push converted upstream history (safe resume)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,14 +76,20 @@ jobs:
           cd upstream
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$TARGET_BRANCH" >/dev/null 2>&1; then
-            echo "Target branch already exists; refusing to overwrite it."
-            exit 1
+          PINNED_SHA="$(git rev-parse "refs/heads/$TARGET_BRANCH")"
+          REMOTE_SHA="$(git ls-remote --heads "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/$TARGET_BRANCH" | awk 'NR==1 {print $1}')"
+          if [[ -n "$REMOTE_SHA" ]]; then
+            if [[ "$REMOTE_SHA" != "$PINNED_SHA" ]]; then
+              echo "Existing upstream branch differs from the pinned import. Refusing to overwrite it."
+              exit 1
+            fi
+            echo "Upstream branch already matches the pinned source; reusing it."
+          else
+            git remote add camgos "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git push camgos "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
           fi
-          git remote add camgos "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push camgos "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
 
-      - name: Create CamGo's integration branch without overwriting upstream files
+      - name: Create or refresh CamGo's integration branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,17 +98,22 @@ jobs:
           cd integration
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin "$INTEGRATION_BRANCH" >/dev/null 2>&1; then
-            echo "Integration branch already exists; refusing to overwrite it."
-            exit 1
-          fi
           git fetch origin develop:refs/remotes/origin/develop
-          git checkout -b "$INTEGRATION_BRANCH"
+          if git ls-remote --exit-code --heads origin "$INTEGRATION_BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$INTEGRATION_BRANCH"
+            git checkout -B "$INTEGRATION_BRANCH" "origin/$INTEGRATION_BRANCH"
+          else
+            git checkout -b "$INTEGRATION_BRANCH"
+          fi
           git checkout origin/develop -- docs
           git show origin/develop:README.md > CAMGOS_README.md
           git add docs CAMGOS_README.md
-          git commit -m "CamGo's: add project architecture and UI specifications"
-          git push origin "HEAD:refs/heads/$INTEGRATION_BRANCH"
+          if ! git diff --cached --quiet; then
+            git commit -m "CamGo's: refresh project architecture and UI specifications"
+            git push origin "HEAD:refs/heads/$INTEGRATION_BRANCH"
+          else
+            echo "Integration branch already has the current CamGo's docs."
+          fi
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -112,13 +122,23 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
-      - name: Install Android 36 platform
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Android SDK 36
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Build baseline APK
         working-directory: integration
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
+
+      - name: Upload baseline APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CamGos-OpenCamera-1.56.2-debug
+          path: integration/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
