@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package net.sourceforge.opencamera.camgos;
+
+import net.sourceforge.opencamera.camgos.capability.FeatureExecutionPlanner;
+import net.sourceforge.opencamera.camgos.imaging.MotionSmoothingFilter;
+import net.sourceforge.opencamera.camgos.imaging.SparseOpticalFlowTracker;
+
+import org.junit.Test;
+
+import java.util.Random;
+
+import static org.junit.Assert.*;
+
+public class CamGosCoreTest {
+    @Test
+    public void qhd120RequiresBothCameraAndEncoderSupport() {
+        FeatureExecutionPlanner.DeviceProfile cameraOnly =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        true, false, false, true, true, true, 4096, 12.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.QHD_120_VIDEO, cameraOnly);
+
+        assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, decision.mode);
+        assertFalse(decision.isNative());
+    }
+
+    @Test
+    public void unavailableNativeQhd120IsNeverSilentlyInterpolated() {
+        FeatureExecutionPlanner.DeviceProfile lowEnd =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        false, false, false, false, false, true, 768, 0.0f);
+
+        FeatureExecutionPlanner.Decision nativeVideo = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.QHD_120_VIDEO, lowEnd);
+        FeatureExecutionPlanner.Decision interpolation = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.FRAME_INTERPOLATION, lowEnd);
+
+        assertEquals(FeatureExecutionPlanner.Mode.UNSUPPORTED, nativeVideo.mode);
+        assertEquals(FeatureExecutionPlanner.Mode.EMULATED, interpolation.mode);
+        assertTrue(interpolation.reason.contains("not native"));
+    }
+
+    @Test
+    public void lowMemoryStabilizationFallsBackToDeferredProcessing() {
+        FeatureExecutionPlanner.DeviceProfile lowMemory =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        false, false, false, false, false, true, 256, 0.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.FEATURE_POINT_STABILIZATION, lowMemory);
+
+        assertEquals(FeatureExecutionPlanner.Mode.DEFERRED, decision.mode);
+    }
+
+    @Test
+    public void opticalTelephotoIsPreferredOverSyntheticZoom() {
+        FeatureExecutionPlanner.DeviceProfile device =
+                new FeatureExecutionPlanner.DeviceProfile(
+                        false, false, true, false, false, false, 1024, 0.0f);
+
+        FeatureExecutionPlanner.Decision decision = FeatureExecutionPlanner.decide(
+                FeatureExecutionPlanner.Feature.TELEPHOTO_ZOOM, device);
+
+        assertEquals(FeatureExecutionPlanner.Mode.NATIVE, decision.mode);
+    }
+
+    @Test
+    public void sparseFlowFindsAFeatureBasedTranslation() {
+        int width = 192;
+        int height = 144;
+        int shiftX = 3;
+        int shiftY = 2;
+        byte[] previousPixels = new byte[width * height];
+        byte[] currentPixels = new byte[width * height];
+        Random random = new Random(71931L);
+
+        for (int i = 0; i < previousPixels.length; i++) {
+            previousPixels[i] = (byte) random.nextInt(256);
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int sourceX = x - shiftX;
+                int sourceY = y - shiftY;
+                if (sourceX >= 0 && sourceY >= 0) {
+                    currentPixels[y * width + x] =
+                            previousPixels[sourceY * width + sourceX];
+                }
+            }
+        }
+
+        SparseOpticalFlowTracker.GrayFrame previous =
+                new SparseOpticalFlowTracker.GrayFrame(
+                        width, height, width, previousPixels);
+        SparseOpticalFlowTracker.GrayFrame current =
+                new SparseOpticalFlowTracker.GrayFrame(
+                        width, height, width, currentPixels);
+
+        SparseOpticalFlowTracker.Motion motion =
+                SparseOpticalFlowTracker.estimate(previous, current);
+
+        assertNotNull(motion);
+        assertTrue("Expected enough tracked points, got " + motion.trackedPoints,
+                motion.trackedPoints >= 10);
+        assertTrue("Expected a reliable motion estimate", motion.isReliable());
+        assertEquals(shiftX, motion.dx, 1.0f);
+        assertEquals(shiftY, motion.dy, 1.0f);
+    }
+
+    @Test
+    public void blankFramesDoNotProduceConfidentMotion() {
+        int width = 96;
+        int height = 96;
+        byte[] pixels = new byte[width * height];
+        SparseOpticalFlowTracker.GrayFrame previous =
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixels);
+        SparseOpticalFlowTracker.GrayFrame current =
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixels.clone());
+
+        SparseOpticalFlowTracker.Motion motion =
+                SparseOpticalFlowTracker.estimate(previous, current);
+
+        assertFalse(motion.isReliable());
+        assertEquals(0.0f, motion.confidence, 0.0f);
+    }
+
+    @Test
+    public void stabilizerCanResetItsAccumulatedPath() {
+        int width = 192;
+        int height = 144;
+        byte[] pixelsA = new byte[width * height];
+        byte[] pixelsB = new byte[width * height];
+        Random random = new Random(119L);
+        for (int i = 0; i < pixelsA.length; i++) {
+            pixelsA[i] = (byte) random.nextInt(256);
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int sourceX = x - 2;
+                int sourceY = y;
+                if (sourceX >= 0) {
+                    pixelsB[y * width + x] = pixelsA[sourceY * width + sourceX];
+                }
+            }
+        }
+
+        SparseOpticalFlowTracker.Motion motion = SparseOpticalFlowTracker.estimate(
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixelsA),
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixelsB));
+        MotionSmoothingFilter filter = new MotionSmoothingFilter(5);
+        filter.update(motion, width, height);
+        filter.reset();
+
+        SparseOpticalFlowTracker.Motion still = SparseOpticalFlowTracker.estimate(
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixelsA),
+                new SparseOpticalFlowTracker.GrayFrame(width, height, width, pixelsA.clone()));
+        MotionSmoothingFilter.Correction correction =
+                filter.update(still, width, height);
+
+        assertEquals(0.0f, correction.translateX, 0.0001f);
+        assertEquals(0.0f, correction.translateY, 0.0001f);
+        assertEquals(1.0f, correction.scale, 0.0001f);
+    }
+}
