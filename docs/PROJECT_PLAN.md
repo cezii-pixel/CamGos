@@ -83,6 +83,7 @@ Implement a standalone processing module:
 8. Adaptive crop and border policy.
 9. GPU warp path with CPU/deferred fallback.
 10. Optional gyro fusion after visual tracking is validated.
+11. Implement post-recording decode, frame warp, re-encode, audio remux, cancellation, and bounded-memory handling.
 
 Start with offline clips, then post-recording stabilization, then live stabilization on devices that meet measured budgets.
 
@@ -147,15 +148,16 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
 - 12 JVM tests passed; rebranded debug APK built; APK package ID and launcher label verified by Android build tools.
+- Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
 
 CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47663840443
 
 ### Still not integrated or device-verified
-- The tracker and NV21 warper are not connected to a MediaExtractor/MediaCodec post-recording video pipeline.
+- The offline pipeline has only passed CI compilation and JVM tests; codec combinations, audio remux, output sync, and visual quality still need real-file and physical-device testing.
 - No live stabilization path is connected to Camera1 or Camera2 preview/recording.
 - QHD/120 has only a camera/encoder preflight probe; no constrained high-speed capture session or physical recording test is implemented.
 - AI telephoto and tiled 12K super-resolution models/runtime are not included.
-- The full viewfinder redesign and user-facing feature controls remain to be built.
+- The full viewfinder redesign remains open; the post-recording stabilization action is available in video settings.
 - No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
 
 These are explicit remaining tasks, not claims of completed behavior. A development APK passing CI is not a production-ready release.
