@@ -47,6 +47,13 @@ Avoid heavy gradients, decorative cards, oversized buttons, neon colors, and exc
 - Preserve contrast in bright outdoor conditions.
 
 
+
+## On-device capability report
+
+Settings > Video > **Device capabilities** opens a compact, scrollable report using the same charcoal palette and restrained type hierarchy. It lists each Camera2 camera's level, facing, focal lengths, video sizes, high-speed profiles, flash/focus, RAW, OIS/EIS and digital zoom, along with app memory class, available RAM, ABI, gyroscope and thermal state.
+
+The report labels QHD/120 information as a **preflight candidate** only. It explicitly states that camera-session creation and sustained recording have not been validated. AI telephoto, 12K tiled super-resolution, live stabilization and GPU/NNAPI inference remain unavailable until their real processing paths are integrated and tested.
+
 ## Post-recording stabilization screen
 
 The video settings entry **Stabilize a recorded video** opens a focused task screen, not a new camera mode:
