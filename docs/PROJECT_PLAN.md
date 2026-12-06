@@ -144,7 +144,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - CamGo application ID, launcher label, vector camera icon, and graphite color resources.
 - Feature execution planner and camera/encoder QHD120 preflight probe.
 - Sparse visual motion tracker using Shi-Tomasi, pyramidal Lucas-Kanade, forward/backward validation, and RANSAC.
-- Tracking workload bounded to a maximum 640×480 working frame and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
+- Tracking workload bounded to a device-selected maximum working frame (320×240, 480×360, or 640×480) and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
 - 12 JVM tests passed; rebranded debug APK built; APK package ID and launcher label verified by Android build tools.
@@ -152,7 +152,12 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
 - SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
-- Encoder selection validates both frame dimensions and the source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
+- Encoder selection validates both frame dimensions and source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
+- `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, video output sizes, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
+- Settings > Video > Device capabilities opens an on-device report. QHD/120 is presented only as a camera + H.264 encoder preflight candidate; it is not marked Native until a real constrained high-speed session and sustained recording pass.
+- `AdaptiveProcessingBudget` samples available RAM, app memory class, low-RAM status and thermal state before offline stabilization. It selects a 320×240, 480×360 or 640×480 tracking ceiling, permits one queued heavy task per workflow, and blocks when memory or thermal status is unsafe.
+- `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
+- `FeatureExecutionPlanner` no longer infers live AI telephoto, 12K super-resolution, frame interpolation or live stabilization from GPU/NPU/RAM alone; unfinished runtimes return UNSUPPORTED.
 
 CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47668031089
 
@@ -161,7 +166,9 @@ CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47668031089
 - No live stabilization path is connected to Camera1 or Camera2 preview/recording.
 - QHD/120 has only a camera/encoder preflight probe; no constrained high-speed capture session or physical recording test is implemented.
 - AI telephoto and tiled 12K super-resolution models/runtime are not included.
-- The full viewfinder redesign remains open; the post-recording stabilization action is available in video settings.
+- The full viewfinder redesign remains open; the capability report and post-recording stabilization action are available in video settings.
+- The capability registry is a metadata/preflight inventory, not a completed camera session validator. High-speed candidates still require a constrained Camera2 session, compatible encoder configuration and sustained capture testing.
+- Adaptive runtime is an initial entry-time RAM/thermal guard and tracking-resolution selector. It is not yet a process-wide scheduler, thermal callback controller, resumable job queue, or GPU/NNAPI execution manager.
 - No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
 
 These are explicit remaining tasks, not claims of completed behavior. A development APK passing CI is not a production-ready release.
