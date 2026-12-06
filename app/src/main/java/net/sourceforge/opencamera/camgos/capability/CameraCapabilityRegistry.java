@@ -217,7 +217,7 @@ public final class CameraCapabilityRegistry {
                     cameraError = "No readable Camera2 camera descriptors were returned.";
                 }
             }
-        } catch (CameraAccessException | SecurityException | RuntimeException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             cameraError = "Camera capability access failed: " + safeMessage(e);
         }
 
