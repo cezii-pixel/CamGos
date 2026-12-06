@@ -45,3 +45,17 @@ Avoid heavy gradients, decorative cards, oversized buttons, neon colors, and exc
 - Avoid complex blur, live shader layers, and excessive animation on API 23 devices.
 - Reduce nonessential animation under low-power or thermal pressure.
 - Preserve contrast in bright outdoor conditions.
+
+
+## Post-recording stabilization screen
+
+The video settings entry **Stabilize a recorded video** opens a focused task screen, not a new camera mode:
+
+- A clear source-video row with a document picker.
+- A separate output destination picker. The output is a new MP4 copy; the original is never overwritten.
+- A slim horizontal progress indicator, one concise status line, and a cancellation action during processing.
+- A restrained graphite surface, neutral light primary action, compact sentence-case labels, and no decorative cards or animated chrome.
+- The source and destination use Android's Storage Access Framework. File copying and codec work happen on a background executor.
+- Failure messages name the actual limitation, such as an unsupported YUV codec path or insufficient memory, and leave the original file unchanged.
+
+The screen exposes the **offline** workflow only. Live stabilization controls must not be shown until a camera frame source and real-time warp path are implemented and measured.
