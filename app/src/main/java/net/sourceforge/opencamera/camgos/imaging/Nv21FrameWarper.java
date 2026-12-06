@@ -86,14 +86,13 @@ public final class Nv21FrameWarper {
             throw new IllegalArgumentException("Expected an even-sized NV21 frame and transform");
         }
 
-        final int lumaSize;
-        final int expectedLength;
-        try {
-            lumaSize = Math.multiplyExact(width, height);
-            expectedLength = Math.addExact(lumaSize, lumaSize / 2);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Frame dimensions overflow", e);
+        long pixelCount = (long) width * (long) height;
+        long frameBytes = pixelCount + pixelCount / 2L;
+        if (pixelCount > Integer.MAX_VALUE || frameBytes > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Frame dimensions exceed the supported buffer size");
         }
+        final int lumaSize = (int) pixelCount;
+        final int expectedLength = (int) frameBytes;
         if (source.length < expectedLength) {
             throw new IllegalArgumentException("NV21 buffer is shorter than the expected frame");
         }
