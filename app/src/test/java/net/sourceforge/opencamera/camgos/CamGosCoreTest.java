@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package net.sourceforge.opencamera.camgos;
 
+import net.sourceforge.opencamera.camgos.capability.AdaptiveProcessingBudget;
 import net.sourceforge.opencamera.camgos.capability.FeatureExecutionPlanner;
 import net.sourceforge.opencamera.camgos.imaging.MotionSmoothingFilter;
 import net.sourceforge.opencamera.camgos.imaging.Nv21FrameWarper;
@@ -267,4 +268,59 @@ public class CamGosCoreTest {
         assertEquals(shiftX, motion.dx, 1.5f);
         assertEquals(shiftY, motion.dy, 1.5f);
     }
+
+    @Test
+    public void adaptiveBudgetUsesStandardTrackingOnHealthyDevices() {
+        AdaptiveProcessingBudget.Policy policy = AdaptiveProcessingBudget.evaluate(
+                2048, 1024L, false, AdaptiveProcessingBudget.THERMAL_NONE);
+
+        assertTrue(policy.canStartOfflineProcessing);
+        assertFalse(policy.reducedTracking);
+        assertEquals(640, policy.trackingMaxWidth);
+        assertEquals(480, policy.trackingMaxHeight);
+        assertEquals(1, policy.maxConcurrentHeavyJobs);
+    }
+
+    @Test
+    public void adaptiveBudgetReducesTrackingOnLowRamDevices() {
+        AdaptiveProcessingBudget.Policy policy = AdaptiveProcessingBudget.evaluate(
+                384, 180L, true, AdaptiveProcessingBudget.THERMAL_LIGHT);
+
+        assertTrue(policy.canStartOfflineProcessing);
+        assertTrue(policy.reducedTracking);
+        assertEquals(320, policy.trackingMaxWidth);
+        assertEquals(240, policy.trackingMaxHeight);
+        assertEquals(1, policy.maxConcurrentHeavyJobs);
+    }
+
+    @Test
+    public void adaptiveBudgetUsesIntermediateTrackingWhenWarmOrMemoryIsTight() {
+        AdaptiveProcessingBudget.Policy policy = AdaptiveProcessingBudget.evaluate(
+                1024, 400L, false, AdaptiveProcessingBudget.THERMAL_MODERATE);
+
+        assertTrue(policy.canStartOfflineProcessing);
+        assertTrue(policy.reducedTracking);
+        assertEquals(480, policy.trackingMaxWidth);
+        assertEquals(360, policy.trackingMaxHeight);
+    }
+
+    @Test
+    public void adaptiveBudgetBlocksHeavyProcessingWhenMemoryIsUnsafe() {
+        AdaptiveProcessingBudget.Policy policy = AdaptiveProcessingBudget.evaluate(
+                128, 512L, true, AdaptiveProcessingBudget.THERMAL_NONE);
+
+        assertFalse(policy.canStartOfflineProcessing);
+        assertEquals(0, policy.maxConcurrentHeavyJobs);
+        assertTrue(policy.reason.contains("memory"));
+    }
+
+    @Test
+    public void adaptiveBudgetPausesAtSevereThermalStatus() {
+        AdaptiveProcessingBudget.Policy policy = AdaptiveProcessingBudget.evaluate(
+                2048, 1024L, false, AdaptiveProcessingBudget.THERMAL_SEVERE);
+
+        assertFalse(policy.canStartOfflineProcessing);
+        assertTrue(policy.reason.contains("cool"));
+    }
+
 }
