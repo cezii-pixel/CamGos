@@ -3,8 +3,17 @@
     <color name="seekbar_background">#30000000</color>
     <color name="icons_background">#20000000</color> <!-- when used as background color for imagebutton, the rgb color seems to be ignored for Android 6 onwards, but still relevant for older versions -->
     <color name="icons_background_tint">#ff000000</color>
-    <color name="shutter_icon">#2F9CF2</color>
-    <color name="shutter_icon_pressed">#40C4FF</color>
-    <color name="shutter_icon_video_recording">#F44336</color>
+    <color name="shutter_icon">#D7D9DC</color>
+    <color name="shutter_icon_pressed">#F2F3F4</color>
+    <color name="shutter_icon_video_recording">#D94B4B</color>
     <color name="scrollview">#999999</color>
+    <color name="camgos_canvas">#101113</color>
+    <color name="camgos_surface">#191B1F</color>
+    <color name="camgos_surface_raised">#24272C</color>
+    <color name="camgos_graphite">#34383E</color>
+    <color name="camgos_line">#454A52</color>
+    <color name="camgos_text_primary">#F2F3F4</color>
+    <color name="camgos_text_secondary">#A6ABB2</color>
+    <color name="camgos_accent">#D7D9DC</color>
+    <color name="camgos_record">#D94B4B</color>
 </resources>
