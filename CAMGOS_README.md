@@ -40,11 +40,11 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 ## Verification
 
-The latest CI run on December 6, 2026 passed all 12 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
+The latest CI run on December 6, 2026 (run #14) passed all 20 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
 
-[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47668031089)
+[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47670671821)
 
-The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The latest build/test status is recorded in the project plan and CI run. Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
+The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The latest build/test status is recorded in the project plan and [CI run #14](https://github.com/cezii-pixel/CamGos/actions/runs/47670671821). Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
 
 ## Remaining work
 
