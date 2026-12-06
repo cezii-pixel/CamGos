@@ -34,7 +34,7 @@ jobs:
             "https://github.com/${GITHUB_REPOSITORY}.git" .
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -63,7 +63,7 @@ jobs:
           grep -F "application-label:'CamGo’s'" "$RUNNER_TEMP/camgos-badging.txt"
 
       - name: Upload CamGo debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: CamGos-debug
           path: app/build/outputs/apk/debug/*.apk
