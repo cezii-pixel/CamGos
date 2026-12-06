@@ -76,6 +76,12 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <activity
+            android:name=".camgos.ui.OfflineVideoStabilizationActivity"
+            android:label="@string/camgos_stabilize_video"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            />
+        <activity
             android:name="net.sourceforge.opencamera.remotecontrol.DeviceScanner"
             android:label="@string/scan_ble"
             android:exported="false"
