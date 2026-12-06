@@ -229,4 +229,42 @@ public class CamGosCoreTest {
         Nv21FrameWarper.warp(new byte[20], 16, 12,
                 new Nv21FrameWarper.Transform(0.0f, 0.0f, 0.0f, 1.0f, 0.0f));
     }
+
+    @Test
+    public void highResolutionTrackingReturnsMotionInOriginalFramePixels() {
+        int width = 1280;
+        int height = 720;
+        int shiftX = 6;
+        int shiftY = 4;
+        byte[] previousPixels = new byte[width * height];
+        byte[] currentPixels = new byte[width * height];
+        Random random = new Random(733L);
+        for (int i = 0; i < previousPixels.length; i++) {
+            previousPixels[i] = (byte) random.nextInt(256);
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int sourceX = x - shiftX;
+                int sourceY = y - shiftY;
+                if (sourceX >= 0 && sourceY >= 0) {
+                    currentPixels[y * width + x] =
+                            previousPixels[sourceY * width + sourceX];
+                }
+            }
+        }
+
+        SparseOpticalFlowTracker.Motion motion =
+                SparseOpticalFlowTracker.estimate(
+                        new SparseOpticalFlowTracker.GrayFrame(
+                                width, height, width, previousPixels),
+                        new SparseOpticalFlowTracker.GrayFrame(
+                                width, height, width, currentPixels));
+
+        assertTrue("The downsampled tracker should retain enough points",
+                motion.trackedPoints >= 10);
+        assertTrue("High-resolution translation should be reliable",
+                motion.isReliable());
+        assertEquals(shiftX, motion.dx, 1.5f);
+        assertEquals(shiftY, motion.dy, 1.5f);
+    }
 }
