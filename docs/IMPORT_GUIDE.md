@@ -1,38 +1,30 @@
-# Run the CamGo’s upstream import
+# CamGo's upstream import
 
-The import workflow is committed on the repository's default `main` branch.
+The import workflow is stored on the default `main` branch. A one-time automatic trigger is attached to the workflow update commit, so no manual workflow dispatch is needed for this import attempt.
 
-## Run from GitHub mobile or web
+## Pinned source
 
-1. Open https://github.com/cezii-pixel/CamGos
-2. Open the **Actions** tab.
-3. Select **Import Open Camera upstream**.
-4. Tap **Run workflow**.
-5. Keep the default upstream commit:
-   `0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e`
-6. Keep the default branch names:
-   - `upstream/open-camera-1.56.2`
-   - `camgos/base-1.56.2`
-7. Start the workflow and wait for the job to finish.
+- Official upstream: https://git.code.sf.net/p/opencamera/code
+- Release: Open Camera 1.56.2
+- SourceForge commit: `0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e`
 
-The workflow:
-- clones the official SourceForge Git repository;
-- checks out the pinned upstream commit;
-- pushes a clean upstream-history branch;
-- creates an integration branch by merging the CamGo’s `develop` documentation;
-- installs Java 17 and Android SDK platform 36;
-- attempts an unchanged `assembleDebug` baseline build.
+## What the workflow does
 
-## Expected results
+1. Clones the official SourceForge repository.
+2. Checks out and verifies the pinned source commit.
+3. Converts the upstream Git object database to GitHub's SHA-1 format with `git fast-export` and `git fast-import`, retaining the source history and file contents while recalculating Git object IDs.
+4. Pushes the converted source history to `upstream/open-camera-1.56.2`, with its tip set to the pinned upstream commit.
+5. Creates `camgos/base-1.56.2` from the imported source and adds CamGo's `docs/` plus `CAMGOS_README.md` without overwriting the upstream README.
+6. Installs Java 17 and Android SDK platform 36.
+7. Runs the unchanged upstream `assembleDebug` build.
 
-After a successful run, the repository should contain:
-- `upstream/open-camera-1.56.2`: clean upstream snapshot and original history;
-- `camgos/base-1.56.2`: upstream source plus CamGo’s project docs.
+The workflow refuses to overwrite either target branch and never pushes to `main` or `develop`.
 
-The workflow does not change the default branch. It refuses to overwrite either target branch.
+## Results and validation
 
-## If the workflow fails
+A successful source import proves that the pinned source tree and its converted history reached GitHub. A successful baseline build proves that Gradle assembled the debug APK. Neither result proves camera behavior on a physical phone.
 
-Open the failed run, expand the failed step, and copy the complete error log. Common failure categories include SourceForge availability, GitHub Actions write permission, Android SDK package availability, and upstream build incompatibilities.
+Device smoke tests remain required for preview, photo, video, storage, permissions, app lifecycle, and camera contention. No device-test result should be claimed without actual device evidence.
 
-Do not report the import or APK build as complete unless the workflow run confirms success. A pushed source branch can exist even if the later APK build step fails.
+Workflow runs:
+https://github.com/cezii-pixel/CamGos/actions/workflows/import-open-camera.yml
