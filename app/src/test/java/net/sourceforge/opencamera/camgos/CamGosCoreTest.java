@@ -161,4 +161,71 @@ public class CamGosCoreTest {
         assertEquals(0.0f, correction.translateY, 0.0001f);
         assertEquals(1.0f, correction.scale, 0.0001f);
     }
+
+    @Test
+    public void nv21IdentityWarpPreservesEveryPixel() {
+        int width = 16;
+        int height = 12;
+        int lumaSize = width * height;
+        byte[] source = new byte[lumaSize + lumaSize / 2];
+        for (int i = 0; i < lumaSize; i++) {
+            source[i] = (byte) (i & 0xff);
+        }
+        for (int i = lumaSize; i < source.length; i += 2) {
+            source[i] = (byte) 127;     // V
+            source[i + 1] = (byte) 133; // U
+        }
+
+        Nv21FrameWarper.WarpedFrame result = Nv21FrameWarper.warp(
+                source, width, height,
+                new Nv21FrameWarper.Transform(0.0f, 0.0f, 0.0f, 1.0f, 0.0f));
+
+        assertEquals(0.0f, result.appliedCropFraction, 0.00001f);
+        assertArrayEquals(source, result.nv21);
+        assertEquals(width, result.width);
+        assertEquals(height, result.height);
+    }
+
+    @Test
+    public void nv21TranslationUsesSafeCropInsteadOfEmptyBorders() {
+        int width = 32;
+        int height = 24;
+        int lumaSize = width * height;
+        byte[] source = new byte[lumaSize + lumaSize / 2];
+        for (int i = 0; i < lumaSize; i++) {
+            source[i] = (byte) ((i * 13) & 0xff);
+        }
+        for (int i = lumaSize; i < source.length; i += 2) {
+            source[i] = (byte) 128;
+            source[i + 1] = (byte) 128;
+        }
+
+        Nv21FrameWarper.WarpedFrame result = Nv21FrameWarper.warp(
+                source, width, height,
+                new Nv21FrameWarper.Transform(2.0f, -1.0f, 0.02f, 1.0f, 0.0f));
+
+        assertTrue("A translation/rotation should require a crop",
+                result.appliedCropFraction > 0.0f);
+        assertTrue("The crop must stay within the safety limit",
+                result.appliedCropFraction <= 0.40f);
+        assertEquals(source.length, result.nv21.length);
+        assertFalse("The transformed output must not be the original frame",
+                java.util.Arrays.equals(source, result.nv21));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void nv21WarpRejectsMotionThatCannotBeSafelyCropped() {
+        int width = 16;
+        int height = 12;
+        int lumaSize = width * height;
+        byte[] source = new byte[lumaSize + lumaSize / 2];
+        Nv21FrameWarper.warp(source, width, height,
+                new Nv21FrameWarper.Transform(100.0f, 0.0f, 0.0f, 1.0f, 0.0f));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void nv21WarpRejectsTruncatedBuffers() {
+        Nv21FrameWarper.warp(new byte[20], 16, 12,
+                new Nv21FrameWarper.Transform(0.0f, 0.0f, 0.0f, 1.0f, 0.0f));
+    }
 }
