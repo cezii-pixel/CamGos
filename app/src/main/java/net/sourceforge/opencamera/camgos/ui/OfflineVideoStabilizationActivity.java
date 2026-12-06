@@ -288,8 +288,11 @@ public final class OfflineVideoStabilizationActivity extends Activity {
 
         final AdaptiveProcessingBudget.Policy budget = inspectProcessingBudget();
         if (!budget.canStartOfflineProcessing) {
+            deleteDestination(outputUri, false);
+            outputUri = null;
             statusText.setText(budget.reason);
             progressText.setText("Paused");
+            refreshControls();
             return;
         }
 
