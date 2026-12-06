@@ -65,6 +65,10 @@ jobs:
           grep -F "outputFile.exists()" "$TRACKER"
           grep -F "refersToSameDocument" "$ACTIVITY"
           grep -F "verifyProcessingStorage" "$ACTIVITY"
+          if grep -R -E "Math\\.(multiplyExact|addExact)" app/src/main/java/net/sourceforge/opencamera/camgos; then
+            echo "API 23 compatibility check failed: exact-arithmetic methods found."
+            exit 1
+          fi
 
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
