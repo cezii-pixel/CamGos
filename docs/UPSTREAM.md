@@ -8,9 +8,9 @@
 - Pinned baseline: commit `0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e`, release 1.56.2.
 - GitHub mirror used for secondary inspection only: https://github.com/UDeedIt/Open-Camera
 
-The import workflow clones the official SourceForge repository. The repository's SHA-256 Git object format is not accepted by GitHub's SHA-1 repository storage. To keep the complete source history instead of flattening it, the workflow converts Git objects with `git fast-export` and `git fast-import` into a fresh SHA-1 repository. File contents, commit messages, authorship, timestamps, parent relationships, branches, and tags are carried through the stream. Git object IDs are necessarily recalculated during conversion, so the pinned SourceForge commit is also recorded in the snapshot branch and import metadata.
+The official SourceForge repository uses Git SHA-1 object IDs, while the CamGo's GitHub repository uses Git SHA-256 object IDs. A direct push between these repositories is rejected by Git. The import workflow therefore converts the complete upstream history with `git fast-export` and `git fast-import` into a fresh SHA-256 repository before pushing.
 
-This is a hash-format conversion, not a source-code rewrite. The source tree is still obtained directly from SourceForge.
+The conversion preserves source files, commit messages, authorship, timestamps, parent relationships, branches, and tags. Git object IDs are recalculated as part of the hash-format conversion. The original SourceForge commit remains recorded as the import pin. This changes Git object identifiers, not source code.
 
 ## License
 
@@ -40,6 +40,5 @@ The workflow must not overwrite `main` or `develop`. Existing target branches ar
 - Build uses upstream toolchain and dependency versions unless a documented compatibility fix is necessary.
 - Baseline APK assembles successfully.
 - Photo, video, permissions, lifecycle, and media saving are smoke-tested on physical devices.
-- Build/test logs are attached to the commit or release notes.
 
 A successful Gradle build is not the same as a physical-device smoke test.
