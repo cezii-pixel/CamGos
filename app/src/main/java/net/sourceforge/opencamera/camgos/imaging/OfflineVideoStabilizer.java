@@ -192,7 +192,9 @@ public final class OfflineVideoStabilizer {
             audioExtractor.setDataSource(inputFile.getAbsolutePath());
             List<AudioTrack> audioTracks = findAudioTracks(audioExtractor);
 
-            String outputMime = chooseEncoderMime(sourceMime, width, height);
+            int requestedFrameRate = getRequestedFrameRate(sourceFormat);
+            String outputMime = chooseEncoderMime(
+                    sourceMime, width, height, requestedFrameRate);
             MediaFormat encoderFormat = createEncoderFormat(
                     outputMime, sourceFormat, width, height);
             int encoderColorFormat = MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible;
@@ -607,25 +609,35 @@ public final class OfflineVideoStabilizer {
         return tracks;
     }
 
-    private static String chooseEncoderMime(String sourceMime, int width, int height)
-            throws IOException {
-        if (findFlexibleEncoder(sourceMime, width, height) != null) {
+    private static int getRequestedFrameRate(MediaFormat sourceFormat) {
+        int frameRate = sourceFormat.containsKey(MediaFormat.KEY_FRAME_RATE)
+                ? sourceFormat.getInteger(MediaFormat.KEY_FRAME_RATE)
+                : Math.round(DEFAULT_FRAME_RATE);
+        return Math.max(1, Math.min(120, frameRate));
+    }
+
+    private static String chooseEncoderMime(String sourceMime, int width, int height,
+                                            int frameRate) throws IOException {
+        if (findFlexibleEncoder(sourceMime, width, height, frameRate) != null) {
             return sourceMime;
         }
         if (!"video/avc".equals(sourceMime)
-                && findFlexibleEncoder("video/avc", width, height) != null) {
+                && findFlexibleEncoder("video/avc", width, height, frameRate) != null) {
             return "video/avc";
         }
-        throw new IOException("No compatible video encoder with flexible YUV input is available.");
+        throw new IOException("No compatible flexible-YUV encoder supports this video's "
+                + width + " × " + height + " size at " + frameRate + " FPS.");
     }
 
     private static MediaCodec createFlexibleEncoder(String mime, MediaFormat format)
             throws IOException {
         MediaCodecInfo info = findFlexibleEncoder(
-                mime, format.getInteger(MediaFormat.KEY_WIDTH),
-                format.getInteger(MediaFormat.KEY_HEIGHT));
+                mime,
+                format.getInteger(MediaFormat.KEY_WIDTH),
+                format.getInteger(MediaFormat.KEY_HEIGHT),
+                format.getInteger(MediaFormat.KEY_FRAME_RATE));
         if (info == null) {
-            throw new IOException("No compatible flexible-YUV encoder was found.");
+            throw new IOException("No compatible flexible-YUV encoder supports the requested size and frame rate.");
         }
         MediaCodec encoder = MediaCodec.createByCodecName(info.getName());
         try {
@@ -637,7 +649,8 @@ public final class OfflineVideoStabilizer {
         }
     }
 
-    private static MediaCodecInfo findFlexibleEncoder(String mime, int width, int height) {
+    private static MediaCodecInfo findFlexibleEncoder(
+            String mime, int width, int height, int frameRate) {
         MediaCodecList codecList = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
         for (MediaCodecInfo info : codecList.getCodecInfos()) {
             if (!info.isEncoder()) {
@@ -662,7 +675,8 @@ public final class OfflineVideoStabilizer {
                     }
                     MediaCodecInfo.VideoCapabilities video =
                             capabilities.getVideoCapabilities();
-                    if (video != null && video.isSizeSupported(width, height)) {
+                    if (video != null
+                            && video.areSizeAndRateSupported(width, height, (double) frameRate)) {
                         return info;
                     }
                 } catch (RuntimeException ignored) {
@@ -680,11 +694,9 @@ public final class OfflineVideoStabilizer {
                 ? source.getInteger(MediaFormat.KEY_BIT_RATE)
                 : Math.max(MIN_BIT_RATE, Math.min(MAX_BIT_RATE, width * height * 4));
         bitRate = Math.max(MIN_BIT_RATE, Math.min(MAX_BIT_RATE, bitRate));
-        float frameRate = source.containsKey(MediaFormat.KEY_FRAME_RATE)
-                ? source.getInteger(MediaFormat.KEY_FRAME_RATE) : DEFAULT_FRAME_RATE;
-        frameRate = Math.max(1.0f, Math.min(120.0f, frameRate));
+        int frameRate = getRequestedFrameRate(source);
         output.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
-        output.setInteger(MediaFormat.KEY_FRAME_RATE, Math.round(frameRate));
+        output.setInteger(MediaFormat.KEY_FRAME_RATE, frameRate);
         output.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,
                 DEFAULT_I_FRAME_INTERVAL_SECONDS);
         output.setInteger(MediaFormat.KEY_COLOR_FORMAT,
