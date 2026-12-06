@@ -92,6 +92,7 @@ The first implementation pass is committed on `camgos/base-1.56.2`:
 - `camgos/capability/CameraCapabilityProbe`: checks camera video sizes/FPS ranges and MediaCodec size/rate compatibility before a native QHD/120 request is offered.
 - `camgos/imaging/SparseOpticalFlowTracker`: grayscale Shi-Tomasi feature selection, pyramidal Lucas-Kanade tracking, forward/backward rejection, and RANSAC similarity-motion estimation.
 - `camgos/imaging/MotionSmoothingFilter`: bounded-window path smoothing and a correction/crop estimate.
+- `camgos/imaging/Nv21FrameWarper`: offline NV21 luma/chroma warp with minimum safe crop calculation; it rejects transforms that cannot preserve valid frame borders.
 - `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, and filter reset.
 
 These are **source-level foundations**, not yet a complete live stabilization or computational photography feature. The motion tracker currently returns a motion estimate; the application still needs a real timestamped video frame source, post-recording decode/warp/encode pipeline, edge-safe pixel warp, audio preservation/remux, cancellation, metadata, and memory/thermal controls before users can select and use video stabilization.
