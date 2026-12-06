@@ -4,8 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - camgos/base-1.56.2
     paths:
+      - ".github/workflows/camgos-build.yml"
       - "app/**"
       - "gradle/**"
       - "build.gradle"
@@ -17,16 +19,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: camgos-android-ci-${{ github.ref }}
+  group: camgos-android-ci
   cancel-in-progress: true
 
 jobs:
   test-and-build:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || contains(github.event.head_commit.message, '[camgos-build-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Check out CamGo's source
+      - name: Check out CamGo's integration branch
         uses: actions/checkout@v4
+        with:
+          ref: camgos/base-1.56.2
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
