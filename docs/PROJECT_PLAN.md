@@ -149,8 +149,12 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
 - 12 JVM tests passed; rebranded debug APK built; APK package ID and launcher label verified by Android build tools.
 - Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
+- Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
+- Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
+- SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
+- Encoder selection validates both frame dimensions and the source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
 
-CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47663840443
+CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47668031089
 
 ### Still not integrated or device-verified
 - The offline pipeline has only passed CI compilation and JVM tests; codec combinations, audio remux, output sync, and visual quality still need real-file and physical-device testing.
