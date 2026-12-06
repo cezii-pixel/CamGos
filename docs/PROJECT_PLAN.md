@@ -83,6 +83,7 @@ Implement a standalone processing module:
 8. Adaptive crop and border policy.
 9. GPU warp path with CPU/deferred fallback.
 10. Optional gyro fusion after visual tracking is validated.
+11. Implement post-recording decode, frame warp, re-encode, audio remux, cancellation, and bounded-memory handling.
 
 Start with offline clips, then post-recording stabilization, then live stabilization on devices that meet measured budgets.
 
