@@ -1,0 +1,146 @@
+# CamGo’s Engineering Plan
+
+## 1. Product goal
+
+Build one Android camera application that exposes the same feature set across device classes while selecting an execution path appropriate to each device. This is **universal feature access**, not a promise that all hardware can perform all capture modes natively.
+
+Primary visual direction: minimal professional camera UI, charcoal/graphite/black palette, high-contrast controls, restrained typography, and viewfinder-first layout.
+
+## 2. Platform baseline
+
+- Minimum target: Android API 23 (Android 6.0).
+- Camera compatibility: Camera1 fallback; Camera2 when available.
+- Preserve legacy capture functionality even if optional modern modules cannot load.
+- Keep native libraries optional and ABI-aware.
+- New dependencies must be checked for minSdk, size, license, and runtime cost before adoption.
+
+## 3. Feature execution contract
+
+Every feature reports one of these states:
+
+| State | Meaning |
+|---|---|
+| NATIVE | Hardware capture path supports the requested mode |
+| LIVE | Real-time processing meets measured frame-time and thermal budget |
+| DEFERRED | Capture first, process later |
+| EMULATED | Computationally synthesized output, explicitly labeled |
+| UNSUPPORTED | No valid implementation for this hardware/API combination |
+
+No feature may silently change a native capture request into an emulated output.
+
+## 4. Work breakdown
+
+### Phase 0: Upstream import and baseline
+- Pin the official Open Camera SourceForge commit.
+- Import the clean source snapshot into a dedicated upstream branch.
+- Preserve original history, copyright, and license notices.
+- Merge project docs into a separate CamGo’s integration branch.
+- Build unchanged source and record toolchain/output.
+- Verify camera preview, photo, video, media saving, permissions, and lifecycle.
+
+**Exit gate:** reproducible baseline build and smoke-test report.
+
+### Phase 1: Product shell and rebrand
+- Change application ID, namespace, display name, launcher assets, and app metadata in a dedicated commit.
+- Keep all original camera behavior unchanged during rebrand.
+- Implement charcoal design tokens and a new viewfinder-first shell.
+- Keep legacy UI fallbacks simple and lightweight.
+
+**Exit gate:** rebranded app builds and capture regression tests pass.
+
+### Phase 2: Capability registry
+Create a centralized capability model for each physical/logical camera:
+- Camera1/Camera2 availability and Camera2 hardware level.
+- Photo/video output sizes and frame-rate ranges.
+- High-speed video sizes/ranges.
+- Encoder MIME types, profiles, sizes, and achievable frame rates.
+- Focus, flash, zoom ratio, RAW, stabilization, sensor orientation.
+- RAM class, ABI, GPU support, available NNAPI delegates, and thermal state.
+
+The registry must distinguish advertised capability from a mode that has passed a real capture validation.
+
+**Exit gate:** no unsupported mode is advertised as native.
+
+### Phase 3: Video engine
+- Enumerate supported size/FPS combinations.
+- Validate camera stream configuration and encoder compatibility before recording.
+- Add bounded frame queues and backpressure.
+- Track dropped frames, encoder failures, recording startup latency, and thermal throttling.
+- Add native high-speed capture first; add interpolation as a separately labeled post-process option.
+
+QHD/120 FPS is available natively only where the sensor/ISP, camera stream configuration, encoder, and thermal budget support it.
+
+### Phase 4: Tracker stabilizer
+Implement a standalone processing module:
+1. Timestamped frame input.
+2. Feature detection (FAST or Shi-Tomasi).
+3. Pyramidal Lucas-Kanade optical flow.
+4. Forward/backward track validation.
+5. RANSAC outlier rejection.
+6. Motion estimation and confidence scoring.
+7. Trajectory smoothing.
+8. Adaptive crop and border policy.
+9. GPU warp path with CPU/deferred fallback.
+10. Optional gyro fusion after visual tracking is validated.
+
+Start with offline clips, then post-recording stabilization, then live stabilization on devices that meet measured budgets.
+
+### Phase 5: AI telephoto
+- Subject detection/tracking.
+- Short burst/frame sequence acquisition.
+- Frame sharpness and occlusion scoring.
+- Subpixel alignment and outlier rejection.
+- Multi-frame fusion.
+- Quantized super-resolution models with tiled inference.
+- Label output as AI-enhanced/digital zoom.
+
+AI can infer plausible detail; it cannot recover guaranteed optical detail that the sensor never captured.
+
+### Phase 6: Computational photography
+- Multi-frame denoise.
+- HDR refinement and ghost rejection.
+- Night capture.
+- Tone mapping and color pipeline.
+- RAW/DNG workflow.
+- Memory-bounded tiled processing.
+
+### Phase 7: Adaptive runtime
+- Per-feature memory budgets.
+- Lazy model loading.
+- Ring buffers and bounded queues.
+- Thermal-aware scheduling.
+- CPU/GPU/NNAPI delegate selection.
+- Deferred processing and resumable jobs.
+- Graceful degradation without hiding the feature.
+
+### Phase 8: QA and release
+- Unit and instrumentation tests.
+- Camera1/Camera2 regression tests.
+- API 23, 26, 29, 32, 34, and latest available device coverage.
+- Low RAM, low storage, thermal, permission denial, camera contention, and missing-sensor tests.
+- License and third-party asset audit.
+- Source offer and corresponding source distribution checks.
+
+## 5. Low-end policy
+
+For legacy/low-end devices:
+- Keep preview and capture path lightweight.
+- Do not hold full-resolution frame stacks in RAM.
+- Use small ring buffers and downsampled tracking frames.
+- Process heavy stabilization after recording.
+- Use small quantized AI models or mark the AI mode unavailable if memory/compute requirements cannot be met safely.
+- Never allow an enhancement job to block camera capture.
+- Cancel or pause background processing when thermal/memory limits are exceeded.
+
+J2 Prime-class devices are compatibility targets for basic camera access and deferred/lightweight features, not a promise of native QHD/120 FPS.
+
+## 6. Definition of done
+
+- PLANNED: scoped, not implemented.
+- IMPLEMENTED: code exists, not necessarily validated.
+- BUILT: compilation succeeded.
+- TESTED: relevant tests passed on stated environment.
+- DEVICE-VERIFIED: tested on a named physical device.
+- BLOCKED: dependency or hardware prevents completion.
+
+Never report IMPLEMENTED as TESTED.
