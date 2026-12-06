@@ -290,6 +290,9 @@ public final class OfflineVideoStabilizationActivity extends Activity {
             try {
                 inputFile = File.createTempFile("camgos-source-", ".mp4", getCacheDir());
                 processedFile = File.createTempFile("camgos-stabilized-", ".mp4", getCacheDir());
+                if (!processedFile.delete()) {
+                    throw new IOException("Unable to prepare the processing workspace.");
+                }
                 copyUriToFile(input, inputFile, 0.0f, 0.08f);
 
                 checkCancelled();
