@@ -46,6 +46,8 @@ public final class OfflineVideoStabilizer {
     private static final int DEFAULT_I_FRAME_INTERVAL_SECONDS = 2;
     private static final int MIN_BIT_RATE = 1_000_000;
     private static final int MAX_BIT_RATE = 40_000_000;
+    private static final int DEFAULT_TRACKING_WIDTH = 640;
+    private static final int DEFAULT_TRACKING_HEIGHT = 480;
 
     private OfflineVideoStabilizer() {
     }
@@ -114,6 +116,24 @@ public final class OfflineVideoStabilizer {
     public static Result process(String inputPath, String outputPath,
                                  AtomicBoolean cancellation,
                                  ProgressListener progressListener) throws IOException {
+        return process(inputPath, outputPath, cancellation, progressListener,
+                DEFAULT_TRACKING_WIDTH, DEFAULT_TRACKING_HEIGHT);
+    }
+
+    /**
+     * Processes a source video with a device-selected optical-flow working size.
+     * The encoded output dimensions remain unchanged; only motion estimation is
+     * downsampled more aggressively on low-memory devices.
+     */
+    public static Result process(String inputPath, String outputPath,
+                                 AtomicBoolean cancellation,
+                                 ProgressListener progressListener,
+                                 int trackingMaxWidth, int trackingMaxHeight) throws IOException {
+        if (trackingMaxWidth < 24 || trackingMaxHeight < 24
+                || trackingMaxWidth > DEFAULT_TRACKING_WIDTH
+                || trackingMaxHeight > DEFAULT_TRACKING_HEIGHT) {
+            throw new IllegalArgumentException("Tracking limits must be between 24 and 640 × 480.");
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             throw new IOException("Offline video stabilization requires Android 6.0 or newer.");
         }
@@ -219,7 +239,8 @@ public final class OfflineVideoStabilizer {
             videoExtractor.selectTrack(videoTrack);
             FrameCounters counters = decodeStabilizeAndEncode(
                     videoExtractor, decoder, encoder, state, width, height,
-                    durationUs, cancellation, progressListener);
+                    durationUs, cancellation, progressListener,
+                    trackingMaxWidth, trackingMaxHeight);
 
             if (!state.muxerStarted) {
                 throw new IOException("The video encoder did not produce an output format.");
@@ -301,7 +322,8 @@ public final class OfflineVideoStabilizer {
     private static FrameCounters decodeStabilizeAndEncode(
             MediaExtractor extractor, MediaCodec decoder, MediaCodec encoder,
             ProcessingState state, int width, int height, long durationUs,
-            AtomicBoolean cancellation, ProgressListener progressListener)
+            AtomicBoolean cancellation, ProgressListener progressListener,
+            int trackingMaxWidth, int trackingMaxHeight)
             throws IOException {
         FrameCounters counters = new FrameCounters();
         MediaCodec.BufferInfo decoderInfo = new MediaCodec.BufferInfo();
@@ -373,7 +395,9 @@ public final class OfflineVideoStabilizer {
 
                     if (previousGray != null) {
                         SparseOpticalFlowTracker.Motion motion =
-                                SparseOpticalFlowTracker.estimate(previousGray, currentGray);
+                                SparseOpticalFlowTracker.estimate(
+                                        previousGray, currentGray,
+                                        trackingMaxWidth, trackingMaxHeight);
                         if (motion.trackedPoints > 0) {
                             counters.trackedFrames++;
                             counters.confidenceTotal += motion.confidence;
