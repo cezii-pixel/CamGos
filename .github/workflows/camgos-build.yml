@@ -63,6 +63,7 @@ jobs:
           test -f "$ACTIVITY"
           grep -F "previousGray = currentGray" "$TRACKER"
           grep -F "areSizeAndRateSupported" "$TRACKER"
+          grep -F "return frameRate > 0 ? frameRate" "$TRACKER"
           grep -F "outputFile.exists()" "$TRACKER"
           grep -F "refersToSameDocument" "$ACTIVITY"
           grep -F "verifyProcessingStorage" "$ACTIVITY"
