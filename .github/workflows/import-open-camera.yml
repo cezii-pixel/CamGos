@@ -45,15 +45,29 @@ jobs:
           [[ "$INTEGRATION_BRANCH" =~ ^camgos/[a-zA-Z0-9._/-]+$ ]] || { echo "integration_branch must start with camgos/"; exit 1; }
           [[ "$TARGET_BRANCH" != "$INTEGRATION_BRANCH" ]] || { echo "Branch names must differ"; exit 1; }
 
-      - name: Clone official SourceForge repository
+      - name: Clone and verify official SourceForge repository
         run: |
           set -euo pipefail
-          git clone https://git.code.sf.net/p/opencamera/code upstream
-          git -C upstream checkout --detach "$UPSTREAM_REF"
-          test -f upstream/settings.gradle
-          test -f upstream/app/build.gradle
+          git clone https://git.code.sf.net/p/opencamera/code upstream-source
+          git -C upstream-source cat-file -e "$UPSTREAM_REF^{commit}"
+          test -f upstream-source/settings.gradle
+          test -f upstream-source/app/build.gradle
+          git -C upstream-source update-ref refs/heads/camgos-pinned "$UPSTREAM_REF"
+          echo "Verified upstream commit: $UPSTREAM_REF"
 
-      - name: Push clean upstream snapshot and history
+      - name: Convert upstream Git history to GitHub-compatible SHA-1
+        run: |
+          set -euo pipefail
+          git -C upstream-source fast-export --all --signed-tags=strip --signed-commits=strip > "$RUNNER_TEMP/opencamera.fast-export"
+          git init --quiet --object-format=sha1 upstream
+          git -C upstream fast-import --quiet < "$RUNNER_TEMP/opencamera.fast-export"
+          test -n "$(git -C upstream rev-parse --verify refs/heads/camgos-pinned^{commit})"
+          PINNED_SHA="$(git -C upstream rev-parse refs/heads/camgos-pinned)"
+          git -C upstream update-ref "refs/heads/$TARGET_BRANCH" "$PINNED_SHA"
+          echo "Converted pinned commit to GitHub SHA-1 object: $PINNED_SHA"
+          echo "SourceForge commit: $UPSTREAM_REF"
+
+      - name: Push converted upstream history
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -66,10 +80,9 @@ jobs:
             exit 1
           fi
           git remote add camgos "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git switch -c "$TARGET_BRANCH"
-          git push camgos "HEAD:refs/heads/$TARGET_BRANCH"
+          git push camgos "refs/heads/$TARGET_BRANCH:refs/heads/$TARGET_BRANCH"
 
-      - name: Create integration branch with CamGo's documentation
+      - name: Create CamGo's integration branch without overwriting upstream files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,8 +96,11 @@ jobs:
             exit 1
           fi
           git fetch origin develop:refs/remotes/origin/develop
-          git switch -c "$INTEGRATION_BRANCH"
-          git merge --allow-unrelated-histories --no-edit origin/develop
+          git checkout -b "$INTEGRATION_BRANCH"
+          git checkout origin/develop -- docs
+          git show origin/develop:README.md > CAMGOS_README.md
+          git add docs CAMGOS_README.md
+          git commit -m "CamGo's: add project architecture and UI specifications"
           git push origin "HEAD:refs/heads/$INTEGRATION_BRANCH"
 
       - name: Set up Java 17
