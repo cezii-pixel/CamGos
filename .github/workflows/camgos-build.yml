@@ -53,6 +53,7 @@ jobs:
           echo "Source commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "Package: com.camgos.camera" >> "$GITHUB_STEP_SUMMARY"
           echo "Offline processor: app/src/main/java/net/sourceforge/opencamera/camgos/imaging/OfflineVideoStabilizer.java" >> "$GITHUB_STEP_SUMMARY"
+          echo "Post-recording UI: app/src/main/java/net/sourceforge/opencamera/camgos/ui/OfflineVideoStabilizationActivity.java" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
