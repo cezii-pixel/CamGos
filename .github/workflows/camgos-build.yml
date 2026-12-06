@@ -69,6 +69,7 @@ jobs:
           "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/camgos-badging.txt"
           grep -F "package: name='com.camgos.camera'" "$RUNNER_TEMP/camgos-badging.txt"
           grep -F "application-label:'CamGo’s'" "$RUNNER_TEMP/camgos-badging.txt"
+          grep -F "versionName='0.1.0-dev'" "$RUNNER_TEMP/camgos-badging.txt"
 
       - name: Upload CamGo debug APK
         uses: actions/upload-artifact@v6
