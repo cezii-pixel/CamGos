@@ -11,7 +11,9 @@
             backward-compatibility can go here.
         -->
         <item name="android:imageButtonStyle">@style/image_button</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="colorAccent">@color/camgos_accent</item>
+        <item name="android:navigationBarColor">@color/camgos_canvas</item>
+        <item name="android:statusBarColor">@color/camgos_canvas</item>
     </style>
 
     <!-- Application theme. -->
