@@ -2,6 +2,7 @@
 package net.sourceforge.opencamera.camgos.ui;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -12,12 +13,14 @@ import android.provider.DocumentsContract;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.StatFs;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.os.Build;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -25,6 +28,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import net.sourceforge.opencamera.R;
+import net.sourceforge.opencamera.camgos.capability.AdaptiveProcessingBudget;
 import net.sourceforge.opencamera.camgos.imaging.OfflineVideoStabilizer;
 
 import java.io.File;
@@ -281,12 +285,20 @@ public final class OfflineVideoStabilizationActivity extends Activity {
             refreshControls();
             return;
         }
+
+        final AdaptiveProcessingBudget.Policy budget = inspectProcessingBudget();
+        if (!budget.canStartOfflineProcessing) {
+            statusText.setText(budget.reason);
+            progressText.setText("Paused");
+            return;
+        }
+
         cancellation.set(false);
         lastProgressPercent.set(-1);
         processing = true;
         progressBar.setProgress(0);
         progressText.setText("0%");
-        statusText.setText("Copying source video into the processing workspace…");
+        statusText.setText(budget.reason + " Copying source video into the processing workspace…");
         refreshControls();
 
         final Uri input = sourceUri;
@@ -312,7 +324,8 @@ public final class OfflineVideoStabilizationActivity extends Activity {
                         (progress, frames) -> {
                             int percent = Math.min(95, 8 + Math.round(progress * 87.0f));
                             updateProgress(percent, frames);
-                        });
+                        },
+                        budget.trackingMaxWidth, budget.trackingMaxHeight);
 
                 checkCancelled();
                 postStatus("Writing stabilized copy…");
@@ -424,6 +437,40 @@ public final class OfflineVideoStabilizationActivity extends Activity {
                 // Some document providers do not allow deletion of a created item.
             }
         }
+    }
+
+    /**
+     * Samples current memory and thermal state before starting an expensive job.
+     * Thermal APIs are optional on API 23–28; unavailable values do not masquerade
+     * as a verified cool device.
+     */
+    private AdaptiveProcessingBudget.Policy inspectProcessingBudget() {
+        ActivityManager activityManager = (ActivityManager)
+                getSystemService(ACTIVITY_SERVICE);
+        if (activityManager == null) {
+            return AdaptiveProcessingBudget.evaluate(0, 0L, true,
+                    AdaptiveProcessingBudget.THERMAL_UNKNOWN);
+        }
+        ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
+        activityManager.getMemoryInfo(memoryInfo);
+        long availableMemoryMb = memoryInfo.availMem / (1024L * 1024L);
+        int thermalStatus = AdaptiveProcessingBudget.THERMAL_UNKNOWN;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            PowerManager powerManager = (PowerManager)
+                    getSystemService(POWER_SERVICE);
+            if (powerManager != null) {
+                try {
+                    thermalStatus = powerManager.getCurrentThermalStatus();
+                } catch (RuntimeException ignored) {
+                    thermalStatus = AdaptiveProcessingBudget.THERMAL_UNKNOWN;
+                }
+            }
+        }
+        return AdaptiveProcessingBudget.evaluate(
+                activityManager.getMemoryClass(),
+                availableMemoryMb,
+                activityManager.isLowRamDevice(),
+                thermalStatus);
     }
 
     /**
