@@ -32,13 +32,14 @@ No feature may silently change a native capture request into an emulated output.
 
 ### Phase 0: Upstream import and baseline
 - Pin the official Open Camera SourceForge commit.
-- Import the clean source snapshot into a dedicated upstream branch.
-- Preserve original history, copyright, and license notices.
-- Merge project docs into a separate CamGo’s integration branch.
+- Import the clean source into a dedicated upstream branch.
+- If the upstream Git object format differs from GitHub's, convert the complete history using Git's fast-export/fast-import stream. Preserve source content, commit metadata, parent graph, branches, and tags; document that object IDs are rewritten by the conversion.
+- Preserve original copyright and license notices.
+- Add project docs to a separate CamGo's integration branch without overwriting upstream files.
 - Build unchanged source and record toolchain/output.
 - Verify camera preview, photo, video, media saving, permissions, and lifecycle.
 
-**Exit gate:** reproducible baseline build and smoke-test report.
+**Exit gate:** reproducible baseline build and smoke-test report. Device verification is a separate gate.
 
 ### Phase 1: Product shell and rebrand
 - Change application ID, namespace, display name, launcher assets, and app metadata in a dedicated commit.
