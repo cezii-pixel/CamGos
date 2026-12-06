@@ -72,6 +72,27 @@ jobs:
             exit 1
           fi
 
+      - name: Verify capability registry and adaptive runtime wiring
+        run: |
+          CAPABILITIES="app/src/main/java/net/sourceforge/opencamera/camgos/capability/CameraCapabilityRegistry.java"
+          BUDGET="app/src/main/java/net/sourceforge/opencamera/camgos/capability/AdaptiveProcessingBudget.java"
+          REPORT="app/src/main/java/net/sourceforge/opencamera/camgos/ui/CameraCapabilityReportActivity.java"
+          TRACKER="app/src/main/java/net/sourceforge/opencamera/camgos/imaging/SparseOpticalFlowTracker.java"
+          ACTIVITY="app/src/main/java/net/sourceforge/opencamera/camgos/ui/OfflineVideoStabilizationActivity.java"
+          SETTINGS="app/src/main/java/net/sourceforge/opencamera/PreferenceSubVideo.java"
+          TESTS="app/src/test/java/net/sourceforge/opencamera/camgos/CamGosCoreTest.java"
+          test -f "$CAPABILITIES"
+          test -f "$BUDGET"
+          test -f "$REPORT"
+          grep -F "getHighSpeedVideoSizesFor" "$CAPABILITIES"
+          grep -F "areSizeAndRateSupported" "$CAPABILITIES"
+          grep -F "THERMAL_SEVERE" "$BUDGET"
+          grep -F "trackingMaxWidth, trackingMaxHeight" "$TRACKER"
+          grep -F "inspectProcessingBudget" "$ACTIVITY"
+          grep -F "CameraCapabilityReportActivity" "$SETTINGS"
+          grep -F "adaptiveBudgetPausesAtSevereThermalStatus" "$TESTS"
+          grep -F "gpuAndNeuralApiAloneDoNotClaimAiTelephotoExists" "$TESTS"
+
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
