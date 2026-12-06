@@ -37,11 +37,11 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 ## Verification
 
-The CI run on December 6, 2026 passed JVM unit tests, assembled the CamGo-branded debug APK, verified the package ID and launcher label, and uploaded the `CamGos-debug` artifact.
+The latest CI run on December 6, 2026 passed all 12 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
 
-[Open the passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47665349795)
+[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47668031089)
 
-A subsequent run is verifying the separate `0.1.0-dev` version metadata.
+The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. These hardening changes passed build and JVM CI. They have not yet been validated with real source videos on physical phones.
 
 ## Remaining work
 
