@@ -90,11 +90,14 @@ The first implementation pass is committed on `camgos/base-1.56.2`:
 
 - `camgos/capability/FeatureExecutionPlanner`: maps feature requests to NATIVE, LIVE, DEFERRED, EMULATED, or UNSUPPORTED with a human-readable reason.
 - `camgos/capability/CameraCapabilityProbe`: checks camera video sizes/FPS ranges and MediaCodec size/rate compatibility before a native QHD/120 request is offered.
+- `camgos/capability/CameraCapabilityRegistry`: builds an on-device metadata snapshot for Camera2 cameras, video/high-speed profiles, lens and stabilization characteristics, codecs, RAM/ABI, gyroscope, advertised NNAPI feature and thermal state. QHD/120 output is a preflight candidate only, not a validated capture session.
+- `camgos/capability/AdaptiveProcessingBudget`: deterministic memory/thermal policy that selects a maximum optical-flow work size or blocks offline processing when the device is under unsafe resource pressure.
 - `camgos/imaging/SparseOpticalFlowTracker`: grayscale Shi-Tomasi feature selection, pyramidal Lucas-Kanade tracking, forward/backward rejection, and RANSAC similarity-motion estimation.
 - `camgos/imaging/MotionSmoothingFilter`: bounded-window path smoothing and a correction/crop estimate.
 - `camgos/imaging/Nv21FrameWarper`: offline NV21 luma/chroma warp with minimum safe crop calculation; it rejects transforms that cannot preserve valid frame borders.
 - `camgos/imaging/OfflineVideoStabilizer`: path-based post-recording decode, visual tracking, motion smoothing, border-safe frame warp, flexible-YUV encode, audio-track remux, timestamp preservation, cancellation checks, progress callbacks, temporary-output cleanup, and a heap-based frame memory guard. It is reachable from Settings > Video > Stabilize a recorded video; the user explicitly chooses the source and a separate destination.
-- `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, and filter reset.
+- `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, filter reset, adaptive tracking budgets and thermal/memory gating.
+- `camgos/ui/CameraCapabilityReportActivity`: an in-app report reached from Settings > Video that separates advertised metadata from tested runtime capability.
 
 
 ### Offline stabilization safety invariants
@@ -108,7 +111,9 @@ The first implementation pass is committed on `camgos/base-1.56.2`:
 
 The video stabilization path is now a post-recording copy workflow. It decodes recorded frames to flexible YUV, estimates visual motion, smooths the camera path, warps NV21 luma/chroma with a safe crop, re-encodes the video, and remuxes the original audio tracks. It includes cancellation checks, progress callbacks, a temporary output file, and a heap-based memory guard. This path has passed Android compilation and JVM tests, but it has not been validated against real video files on physical devices. It is not live stabilization and does not intercept Camera1/Camera2 preview frames.
 
-The capability probe is a preflight check, not a guarantee that a configured camera capture session will start. Actual session configuration and recording must still be attempted and failures reported. Hardware capability snapshots should be cached per camera and device/API session.
+The capability probe and registry are preflight checks, not guarantees that a configured camera capture session will start. Actual session configuration and recording must still be attempted and failures reported. The current report is refreshed on demand and is not a persistent capability cache.
+
+The adaptive processing policy currently runs at offline stabilization start. It selects the feature-tracking working resolution from current memory and thermal state and blocks the job at severe thermal or very low memory thresholds. It is not yet a general-purpose scheduler, does not listen for thermal changes during a running job, and does not provide resumable work or GPU/NNAPI model execution.
 
 ## Current integration boundaries
 
