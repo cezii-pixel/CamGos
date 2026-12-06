@@ -105,55 +105,25 @@ public final class FeatureExecutionPlanner {
                 return new Decision(feature, Mode.UNSUPPORTED,
                         "The video encoder cannot encode QHD/120 FPS.");
             case FEATURE_POINT_STABILIZATION:
-                if (device.gpuCompute
-                        && device.memoryClassMb >= 1024
-                        && device.availableFrameBudgetMs >= 20.0f) {
-                    return new Decision(feature, Mode.LIVE,
-                            "The device has a usable GPU and memory budget for live tracking.");
-                }
                 if (device.writableStorage && device.memoryClassMb >= 192) {
                     return new Decision(feature, Mode.DEFERRED,
-                            "Capture first, then track and stabilize the saved video.");
+                            "The implemented feature-point path stabilizes a saved video after capture; live camera integration is not connected.");
                 }
                 return new Decision(feature, Mode.UNSUPPORTED,
-                        "The current memory and processing budget is too limited.");
+                        "The current memory or storage budget is below the offline stabilization minimum.");
             case TELEPHOTO_ZOOM:
                 if (device.opticalTelephoto) {
                     return new Decision(feature, Mode.NATIVE,
                             "A physical telephoto camera is available.");
                 }
-                if ((device.neuralAccelerator || device.gpuCompute)
-                        && device.memoryClassMb >= 1536
-                        && device.availableFrameBudgetMs >= 25.0f) {
-                    return new Decision(feature, Mode.LIVE,
-                            "AI-assisted digital zoom can run within the current compute budget.");
-                }
-                if (device.writableStorage && device.memoryClassMb >= 512) {
-                    return new Decision(feature, Mode.DEFERRED,
-                            "Capture a short frame sequence and enhance it after capture.");
-                }
                 return new Decision(feature, Mode.UNSUPPORTED,
-                        "No telephoto camera or safe processing path is available.");
+                        "The AI telephoto model, burst alignment, and fusion runtime are not integrated. GPU or NPU presence alone is not enough.");
             case UPSCALE_PHOTO_12K:
-                if ((device.neuralAccelerator || device.gpuCompute)
-                        && device.memoryClassMb >= 2048
-                        && device.availableFrameBudgetMs >= 25.0f) {
-                    return new Decision(feature, Mode.LIVE,
-                            "A tiled upscaling pipeline can run within the current device budget.");
-                }
-                if (device.writableStorage && device.memoryClassMb >= 512) {
-                    return new Decision(feature, Mode.DEFERRED,
-                            "Upscale the saved image in bounded tiles after capture.");
-                }
                 return new Decision(feature, Mode.UNSUPPORTED,
-                        "There is not enough memory or storage for tiled upscaling.");
+                        "The tiled 12K super-resolution runtime is not integrated. A large output file must not be presented as recovered optical detail.");
             case FRAME_INTERPOLATION:
-                if (device.writableStorage && device.memoryClassMb >= 512) {
-                    return new Decision(feature, Mode.EMULATED,
-                            "Frames can be synthesized after capture; this is not native high-FPS recording.");
-                }
                 return new Decision(feature, Mode.UNSUPPORTED,
-                        "There is not enough memory or storage for frame interpolation.");
+                        "A frame-interpolation engine is not integrated. Native high-FPS recording and synthesized frames must remain separate features.");
             default:
                 throw new IllegalStateException("Unhandled feature: " + feature);
         }
