@@ -613,7 +613,7 @@ public final class OfflineVideoStabilizer {
         int frameRate = sourceFormat.containsKey(MediaFormat.KEY_FRAME_RATE)
                 ? sourceFormat.getInteger(MediaFormat.KEY_FRAME_RATE)
                 : Math.round(DEFAULT_FRAME_RATE);
-        return Math.max(1, Math.min(120, frameRate));
+        return frameRate > 0 ? frameRate : Math.round(DEFAULT_FRAME_RATE);
     }
 
     private static String chooseEncoderMime(String sourceMime, int width, int height,
@@ -690,10 +690,12 @@ public final class OfflineVideoStabilizer {
     private static MediaFormat createEncoderFormat(String mime, MediaFormat source,
                                                    int width, int height) {
         MediaFormat output = MediaFormat.createVideoFormat(mime, width, height);
-        int bitRate = source.containsKey(MediaFormat.KEY_BIT_RATE)
-                ? source.getInteger(MediaFormat.KEY_BIT_RATE)
-                : Math.max(MIN_BIT_RATE, Math.min(MAX_BIT_RATE, width * height * 4));
-        bitRate = Math.max(MIN_BIT_RATE, Math.min(MAX_BIT_RATE, bitRate));
+        long defaultBitRate = Math.max((long) MIN_BIT_RATE,
+                Math.min((long) MAX_BIT_RATE, (long) width * (long) height * 4L));
+        long requestedBitRate = source.containsKey(MediaFormat.KEY_BIT_RATE)
+                ? source.getInteger(MediaFormat.KEY_BIT_RATE) : defaultBitRate;
+        int bitRate = (int) Math.max((long) MIN_BIT_RATE,
+                Math.min((long) MAX_BIT_RATE, requestedBitRate));
         int frameRate = getRequestedFrameRate(source);
         output.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
         output.setInteger(MediaFormat.KEY_FRAME_RATE, frameRate);
