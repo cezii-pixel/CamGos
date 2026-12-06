@@ -192,13 +192,21 @@ public final class Nv21FrameWarper {
     private static void warpLuma(byte[] source, byte[] output,
                                  int width, int height,
                                  Transform transform, float crop) {
+        float centerX = (width - 1.0f) * 0.5f;
+        float centerY = (height - 1.0f) * 0.5f;
+        float zoom = 1.0f / (1.0f - 2.0f * crop);
+        float cos = (float) Math.cos(transform.rotationRadians);
+        float sin = (float) Math.sin(transform.rotationRadians);
+        float inverseScale = 1.0f / transform.scale;
         for (int y = 0; y < height; y++) {
             int row = y * width;
+            float dy = (y - centerY) / zoom - transform.translateY;
             for (int x = 0; x < width; x++) {
-                float[] position = inverseMap(transform, x, y, width, height,
-                        transform.translateX, transform.translateY, crop);
-                output[row + x] = sampleBilinear(source, width, height,
-                        position[0], position[1]);
+                float dx = (x - centerX) / zoom - transform.translateX;
+                float sourceX = centerX + (cos * dx + sin * dy) * inverseScale;
+                float sourceY = centerY + (-sin * dx + cos * dy) * inverseScale;
+                output[row + x] = sampleBilinear(
+                        source, width, height, sourceX, sourceY);
             }
         }
     }
@@ -223,19 +231,27 @@ public final class Nv21FrameWarper {
     }
 
     private static void warpChroma(byte[] source, byte[] output,
-                                   int width, int height, int lumaSize,
+                                   int width, int lumaSize,
                                    int chromaWidth, int chromaHeight,
                                    Transform transform, float crop) {
+        float centerX = (chromaWidth - 1.0f) * 0.5f;
+        float centerY = (chromaHeight - 1.0f) * 0.5f;
+        float zoom = 1.0f / (1.0f - 2.0f * crop);
+        float cos = (float) Math.cos(transform.rotationRadians);
+        float sin = (float) Math.sin(transform.rotationRadians);
+        float inverseScale = 1.0f / transform.scale;
+        float translateX = transform.translateX * 0.5f;
+        float translateY = transform.translateY * 0.5f;
         for (int y = 0; y < chromaHeight; y++) {
+            float dy = (y - centerY) / zoom - translateY;
             for (int x = 0; x < chromaWidth; x++) {
-                float[] position = inverseMap(transform, x, y,
-                        chromaWidth, chromaHeight,
-                        transform.translateX * 0.5f,
-                        transform.translateY * 0.5f, crop);
+                float dx = (x - centerX) / zoom - translateX;
+                float sourceXf = centerX + (cos * dx + sin * dy) * inverseScale;
+                float sourceYf = centerY + (-sin * dx + cos * dy) * inverseScale;
                 int sourceX = Math.max(0, Math.min(chromaWidth - 1,
-                        Math.round(position[0])));
+                        Math.round(sourceXf)));
                 int sourceY = Math.max(0, Math.min(chromaHeight - 1,
-                        Math.round(position[1])));
+                        Math.round(sourceYf)));
                 int sourceOffset = lumaSize + sourceY * width + sourceX * 2;
                 int outputOffset = lumaSize + y * width + x * 2;
                 // NV21 chroma order is V followed by U. Keep the pair together.
