@@ -1,60 +1,57 @@
 # CamGo's
 
-**CamGo's** is an Android camera derivative based on the Open Camera 1.56.2 source, with a charcoal/graphite identity and an adaptive computational imaging roadmap.
+**CamGo's** is an Android camera derivative based on Open Camera 1.56.2, with a graphite identity and a staged computational-imaging engine.
 
-## Current verified state
+## Verified build
 
-- Official Open Camera 1.56.2 source history is present on `upstream/open-camera-1.56.2`.
-- `camgos/base-1.56.2` contains the source and CamGo's integration documents.
-- A baseline upstream debug APK was built successfully in GitHub Actions.
-- A separate CamGo application ID, launcher label, vector mark, and graphite color tokens have been committed to the integration branch.
-- Initial capability-planning and visual-motion-estimation classes plus unit tests are committed.
-- The latest CamGo test/build workflow is rerunning against the rebranded branch. The first test run stopped at a resource-linking error caused by an incomplete theme-resource snapshot; the missing colors and icon have since been committed. The next complete run is the acceptance check.
+The latest CI run completed successfully on December 6, 2026:
 
-## Product direction
+- 12 JVM tests passed.
+- Debug APK assembled with Java 17 and Android SDK 36.
+- APK manifest verified as package ID `com.camgos.camera` and launcher label `CamGo’s`.
+- APK uploaded as the `CamGos-debug` artifact.
 
-- Android API 23 minimum target, subject to dependency/runtime compatibility tests.
-- Preserve Camera1 fallback and Camera2 where available.
-- Feature-point visual stabilization with path smoothing and adaptive crop.
-- AI-assisted digital telephoto and multi-frame super-resolution.
-- QHD/120 FPS only when camera stream and encoder capabilities both validate the native mode.
-- Deferred processing and bounded memory budgets for low-end devices.
-- Minimal viewfinder-first interface using charcoal, graphite, neutral whites, and a restrained recording red.
+[Open successful CI run and APK artifact](https://github.com/cezii-pixel/CamGos/actions/runs/47663840443)
 
-## Universal Feature Access
+## Implemented source-level foundations
 
-A feature can be discoverable even when the device cannot execute it natively. Every request must disclose one of:
+- CamGo application ID, launcher label, vector camera mark, and charcoal/graphite resource tokens.
+- `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED feature execution states.
+- `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight check for QHD/120 requests.
+- `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC motion estimation.
+- Bounded tracking input: frames are reduced to at most 640×480 and feature candidates are kept to a fixed grid budget; returned translation is scaled to original frame pixels.
+- `MotionSmoothingFilter`: bounded-window trajectory smoothing and crop estimate.
+- `Nv21FrameWarper`: offline NV21 luma/chroma warp with automatic border-safe crop and rejection of excessive motion.
+- JVM tests for capability decisions, translation tracking, high-resolution coordinate scaling, blank-frame rejection, smoother reset, and NV21 warp boundaries.
 
-- `NATIVE`: camera/encoder hardware supports the requested capture mode.
-- `LIVE`: real-time computation is measured to fit the device budget.
-- `DEFERRED`: capture first, process after recording.
-- `EMULATED`: synthesized output, such as interpolated frames, clearly labeled.
-- `UNSUPPORTED`: no safe or technically valid execution path.
+## What is not complete yet
 
-Do not label interpolated footage as native high-frame-rate capture or AI-generated detail as optical sensor detail.
+The source-level tracker and warp are **not yet connected** to the camera recorder or a post-recording video pipeline. The following remain open:
+
+- MediaExtractor/MediaCodec decode, frame scheduling, warp, encode, audio remux, timestamp preservation, cancellation, and output metadata.
+- Actual Camera2 constrained high-speed capture session configuration and recording validation for QHD/120.
+- AI telephoto model, burst alignment/fusion, and tiled 12K super-resolution model runtime.
+- Full viewfinder/UI redesign and settings integration.
+- Physical-device smoke tests, including API 23 legacy devices and the requested low-end compatibility target.
+
+An APK build and JVM tests do not prove camera operation on physical hardware. The current build is a CamGo-branded, test-passing development build, not a finished camera release.
+
+## Product constraints
+
+- Android minimum target: API 23 (Android 6.0), subject to device testing.
+- Preserve Camera1 fallback and Camera2 where supported.
+- Native QHD/120 is available only when camera stream, encoder, and actual capture session all support it.
+- AI/digital zoom must never be represented as optical telephoto.
+- 12K output is an upscaled file size, not guaranteed 12K optical detail.
+- Low-end devices use bounded capture/tracking, deferred processing, or an explicit unsupported state.
 
 ## Repository branches
 
-- `main`: workflow and stable project documentation.
-- `develop`: active product plan, architecture, and UI specification.
+- `main`: CI workflows and stable repository entry.
+- `develop`: project plan, architecture, and UI specification.
 - `upstream/open-camera-1.56.2`: converted official upstream history.
-- `camgos/base-1.56.2`: CamGo's integration and implementation branch.
-
-See `docs/PROJECT_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/UI_SYSTEM.md`, and `docs/UPSTREAM.md`.
+- `camgos/base-1.56.2`: CamGo's application and implementation branch.
 
 ## Licensing
 
-Open Camera is GPL-3.0-or-later. Keep upstream copyright and license notices intact. Any distributed derivative must comply with GPL source-availability and corresponding-source requirements. Audit every added dependency, model, font, dataset, and visual asset independently before release.
-
-## Remaining acceptance work
-
-- [ ] Complete latest CamGo unit-test run and fix any failing algorithm tests.
-- [ ] Pass a rebranded debug build and retain its APK artifact.
-- [ ] Integrate the optical-flow estimator into an actual offline video decode/warp/encode pipeline.
-- [ ] Add adaptive crop, edge handling, frame timestamps, bounded queues, cancellation, and metadata.
-- [ ] Build and validate AI telephoto and tiled super-resolution pipelines with properly licensed models.
-- [ ] Test camera preview, photo, video, media saving, permissions, lifecycle, thermal behavior, and memory pressure on physical devices.
-- [ ] Validate API 23 legacy behavior and newer Camera2 devices.
-- [ ] Complete license, privacy, security, and release audits.
-
-A class existing in the repository does not mean its feature is integrated into the capture pipeline. A successful CI build does not replace physical-device testing.
+Open Camera is GPL-3.0-or-later. Preserve the upstream license and copyright notices. A distributed derivative must satisfy GPL corresponding-source requirements. All added dependencies, models, datasets, fonts, and visual assets require their own license audit.
