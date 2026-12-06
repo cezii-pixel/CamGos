@@ -31,6 +31,7 @@ jobs:
   import:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[camgos-import-open-camera]')
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || '0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e' }}
       TARGET_BRANCH: ${{ github.event.inputs.target_branch || 'upstream/open-camera-1.56.2' }}
