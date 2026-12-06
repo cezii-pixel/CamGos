@@ -93,9 +93,10 @@ The first implementation pass is committed on `camgos/base-1.56.2`:
 - `camgos/imaging/SparseOpticalFlowTracker`: grayscale Shi-Tomasi feature selection, pyramidal Lucas-Kanade tracking, forward/backward rejection, and RANSAC similarity-motion estimation.
 - `camgos/imaging/MotionSmoothingFilter`: bounded-window path smoothing and a correction/crop estimate.
 - `camgos/imaging/Nv21FrameWarper`: offline NV21 luma/chroma warp with minimum safe crop calculation; it rejects transforms that cannot preserve valid frame borders.
+- `camgos/imaging/OfflineVideoStabilizer`: path-based post-recording decode, visual tracking, motion smoothing, border-safe frame warp, flexible-YUV encode, audio-track remux, timestamp preservation, cancellation checks, progress callbacks, temporary-output cleanup, and a heap-based frame memory guard. It is reachable from Settings > Video > Stabilize a recorded video; the user explicitly chooses the source and a separate destination.
 - `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, and filter reset.
 
-These are **source-level foundations**, not yet a complete live stabilization or computational photography feature. The motion tracker currently returns a motion estimate; the application still needs a real timestamped video frame source, post-recording decode/warp/encode pipeline, edge-safe pixel warp, audio preservation/remux, cancellation, metadata, and memory/thermal controls before users can select and use video stabilization.
+The video stabilization path is now a post-recording copy workflow. It decodes recorded frames to flexible YUV, estimates visual motion, smooths the camera path, warps NV21 luma/chroma with a safe crop, re-encodes the video, and remuxes the original audio tracks. It includes cancellation checks, progress callbacks, a temporary output file, and a heap-based memory guard. This path has passed Android compilation and JVM tests, but it has not been validated against real video files on physical devices. It is not live stabilization and does not intercept Camera1/Camera2 preview frames.
 
 The capability probe is a preflight check, not a guarantee that a configured camera capture session will start. Actual session configuration and recording must still be attempted and failures reported. Hardware capability snapshots should be cached per camera and device/API session.
 
@@ -104,7 +105,7 @@ The capability probe is a preflight check, not a guarantee that a configured cam
 - The upstream camera controller, preview, image saver, and recorder remain the source of truth for capture compatibility.
 - New CamGo packages do not replace or fork the camera backends.
 - Rebranding changes application identity and resource tokens only; it does not claim a full viewfinder redesign.
-- Visual stabilization is not yet wired into the recorder or settings UI.
+- Offline visual stabilization is available from Settings > Video; it does not run automatically after capture and is not wired into the live recorder or preview.
 - AI telephoto, 12K tiled upscaling, GPU warping, and model runtime are planned, not implemented.
 
 ## Legacy safety
