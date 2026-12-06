@@ -96,6 +96,16 @@ The first implementation pass is committed on `camgos/base-1.56.2`:
 - `camgos/imaging/OfflineVideoStabilizer`: path-based post-recording decode, visual tracking, motion smoothing, border-safe frame warp, flexible-YUV encode, audio-track remux, timestamp preservation, cancellation checks, progress callbacks, temporary-output cleanup, and a heap-based frame memory guard. It is reachable from Settings > Video > Stabilize a recorded video; the user explicitly chooses the source and a separate destination.
 - `camgos/CamGosCoreTest`: JVM tests for feature-mode honesty, low-memory fallback, visual translation tracking, blank-frame rejection, and filter reset.
 
+
+### Offline stabilization safety invariants
+
+- The previous decoded luma frame is retained and advanced after each encoded frame; feature tracking therefore receives consecutive frames, not a permanently null reference.
+- Encoder selection requires flexible YUV input and a compatible width, height, and source FPS. An unsupported source FPS is rejected instead of silently changed.
+- The user-selected destination must not already exist at the processor file-path boundary. The processor writes to a unique temporary file on the destination volume and only reports success after final rename.
+- The SAF screen compares document IDs where available, rejects a source/destination alias, and checks available cache capacity before creating the encoded copy.
+- Frame-buffer and storage arithmetic uses explicit overflow guards compatible with the API 23 minimum.
+- These guards and the code path are compiled in CI; codec-specific behavior, audio synchronization, visual stabilization quality, and device memory pressure still require real-video tests.
+
 The video stabilization path is now a post-recording copy workflow. It decodes recorded frames to flexible YUV, estimates visual motion, smooths the camera path, warps NV21 luma/chroma with a safe crop, re-encodes the video, and remuxes the original audio tracks. It includes cancellation checks, progress callbacks, a temporary output file, and a heap-based memory guard. This path has passed Android compilation and JVM tests, but it has not been validated against real video files on physical devices. It is not live stabilization and does not intercept Camera1/Camera2 preview frames.
 
 The capability probe is a preflight check, not a guarantee that a configured camera capture session will start. Actual session configuration and recording must still be attempted and failures reported. Hardware capability snapshots should be cached per camera and device/API session.
