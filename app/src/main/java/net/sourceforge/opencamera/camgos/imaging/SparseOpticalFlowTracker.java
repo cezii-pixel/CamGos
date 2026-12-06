@@ -191,6 +191,20 @@ public final class SparseOpticalFlowTracker {
      * survive. It never fabricates a confident result from missing features.
      */
     public static Motion estimate(GrayFrame previous, GrayFrame current) {
+        return estimate(previous, current, MAX_TRACKING_WIDTH, MAX_TRACKING_HEIGHT);
+    }
+
+    /**
+     * Estimates motion with a device-selected tracking resolution ceiling.
+     * The returned translation always remains in full-resolution frame pixels.
+     */
+    public static Motion estimate(GrayFrame previous, GrayFrame current,
+                                  int maxTrackingWidth, int maxTrackingHeight) {
+        if (maxTrackingWidth < 24 || maxTrackingHeight < 24
+                || maxTrackingWidth > MAX_TRACKING_WIDTH
+                || maxTrackingHeight > MAX_TRACKING_HEIGHT) {
+            throw new IllegalArgumentException("Tracking limits must be between 24 and 640 × 480.");
+        }
         if (previous == null || current == null) {
             throw new IllegalArgumentException("Frames must not be null");
         }
@@ -200,8 +214,10 @@ public final class SparseOpticalFlowTracker {
 
         // Keep the visual-tracking workload bounded on large camera streams.
         // Motion is scaled back to original-frame pixels before it leaves this class.
-        GrayFrame trackingPrevious = downsampleForTracking(previous);
-        GrayFrame trackingCurrent = downsampleForTracking(current);
+        GrayFrame trackingPrevious = downsampleForTracking(
+                previous, maxTrackingWidth, maxTrackingHeight);
+        GrayFrame trackingCurrent = downsampleForTracking(
+                current, maxTrackingWidth, maxTrackingHeight);
         float scaleX = previous.width / (float) trackingPrevious.width;
         float scaleY = previous.height / (float) trackingPrevious.height;
 
@@ -238,10 +254,10 @@ public final class SparseOpticalFlowTracker {
                 reducedMotion.confidence);
     }
 
-    private static GrayFrame downsampleForTracking(GrayFrame frame) {
+    private static GrayFrame downsampleForTracking(GrayFrame frame,
+                                                     int maxWidth, int maxHeight) {
         GrayFrame reduced = frame;
-        while (reduced.width > MAX_TRACKING_WIDTH
-                || reduced.height > MAX_TRACKING_HEIGHT) {
+        while (reduced.width > maxWidth || reduced.height > maxHeight) {
             reduced = Pyramid.downsample(reduced);
         }
         return reduced;
