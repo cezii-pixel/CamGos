@@ -23,6 +23,12 @@
         android:summary="@string/camgos_stabilize_video_summary"
         />
 
+    <Preference
+        android:key="preference_camgos_capability_report"
+        android:title="@string/camgos_capability_report_title"
+        android:summary="@string/camgos_capability_report_summary"
+        />
+
     <ListPreference
         android:key="preference_video_output_format"
         android:title="@string/preference_video_output_format"
