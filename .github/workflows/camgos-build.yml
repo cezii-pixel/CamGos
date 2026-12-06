@@ -55,6 +55,17 @@ jobs:
           echo "Offline processor: app/src/main/java/net/sourceforge/opencamera/camgos/imaging/OfflineVideoStabilizer.java" >> "$GITHUB_STEP_SUMMARY"
           echo "Post-recording UI: app/src/main/java/net/sourceforge/opencamera/camgos/ui/OfflineVideoStabilizationActivity.java" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verify stabilization pipeline wiring
+        run: |
+          TRACKER="app/src/main/java/net/sourceforge/opencamera/camgos/imaging/OfflineVideoStabilizer.java"
+          ACTIVITY="app/src/main/java/net/sourceforge/opencamera/camgos/ui/OfflineVideoStabilizationActivity.java"
+          test -f "$TRACKER"
+          test -f "$ACTIVITY"
+          grep -F "previousGray = currentGray" "$TRACKER"
+          grep -F "outputFile.exists()" "$TRACKER"
+          grep -F "refersToSameDocument" "$ACTIVITY"
+          grep -F "verifyProcessingStorage" "$ACTIVITY"
+
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
