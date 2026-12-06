@@ -461,14 +461,11 @@ public final class OfflineVideoStabilizationActivity extends Activity {
      */
     private void verifyProcessingStorage(File sourceCopy) throws IOException {
         long sourceBytes = sourceCopy.length();
-        long requiredBytes;
-        try {
-            requiredBytes = Math.addExact(
-                    Math.multiplyExact(sourceBytes, 2L),
-                    64L * 1024L * 1024L);
-        } catch (ArithmeticException overflow) {
+        long safetyMargin = 64L * 1024L * 1024L;
+        if (sourceBytes > (Long.MAX_VALUE - safetyMargin) / 2L) {
             throw new IOException("The selected video is too large for this device's cache space.");
         }
+        long requiredBytes = sourceBytes * 2L + safetyMargin;
         long availableBytes = new StatFs(getCacheDir().getAbsolutePath()).getAvailableBytes();
         if (availableBytes < requiredBytes) {
             throw new IOException("Not enough free storage for a safe stabilized copy. "
