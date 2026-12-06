@@ -3,6 +3,7 @@ package net.sourceforge.opencamera.camgos.capability;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.hardware.Camera;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.hardware.camera2.CameraAccessException;
@@ -43,6 +44,8 @@ public final class CameraCapabilityRegistry {
         public final String model;
         public final String primaryAbi;
         public final int sdkInt;
+        /** Camera1 camera count, or -1 when legacy enumeration is unavailable. */
+        public final int legacyCameraCount;
         public final int memoryClassMb;
         public final long totalRamMb;
         public final long availableRamMb;
@@ -53,13 +56,15 @@ public final class CameraCapabilityRegistry {
         public final String thermalLabel;
 
         private DeviceSnapshot(String model, String primaryAbi, int sdkInt,
-                                int memoryClassMb, long totalRamMb, long availableRamMb,
+                                int legacyCameraCount, int memoryClassMb,
+                                long totalRamMb, long availableRamMb,
                                 boolean lowRamDevice, boolean gyroscopePresent,
                                 boolean neuralApiAdvertised, int thermalStatus,
                                 String thermalLabel) {
             this.model = model;
             this.primaryAbi = primaryAbi;
             this.sdkInt = sdkInt;
+            this.legacyCameraCount = legacyCameraCount;
             this.memoryClassMb = memoryClassMb;
             this.totalRamMb = totalRamMb;
             this.availableRamMb = availableRamMb;
@@ -149,16 +154,51 @@ public final class CameraCapabilityRegistry {
         }
     }
 
+    public static final class EncoderSnapshot {
+        public final String codecName;
+        public final String mimeType;
+        public final String supportedWidths;
+        public final String supportedHeights;
+        public final String supportedFrameRates;
+        public final int profileLevelCount;
+        public final boolean supportsFlexibleYuv420;
+
+        private EncoderSnapshot(String codecName, String mimeType,
+                                String supportedWidths, String supportedHeights,
+                                String supportedFrameRates, int profileLevelCount,
+                                boolean supportsFlexibleYuv420) {
+            this.codecName = codecName;
+            this.mimeType = mimeType;
+            this.supportedWidths = supportedWidths;
+            this.supportedHeights = supportedHeights;
+            this.supportedFrameRates = supportedFrameRates;
+            this.profileLevelCount = profileLevelCount;
+            this.supportsFlexibleYuv420 = supportsFlexibleYuv420;
+        }
+
+        @Override
+        public String toString() {
+            return mimeType + " · " + codecName
+                    + " · " + supportedWidths + " × " + supportedHeights
+                    + " · " + supportedFrameRates + " FPS"
+                    + " · " + profileLevelCount + " profiles"
+                    + " · flexible YUV " + (supportsFlexibleYuv420 ? "yes" : "no");
+        }
+    }
+
     public static final class Report {
         public final DeviceSnapshot device;
         public final List<CameraSnapshot> cameras;
+        public final List<EncoderSnapshot> videoEncoders;
         public final boolean qhd120EncoderPreflight;
         public final String cameraError;
 
         private Report(DeviceSnapshot device, List<CameraSnapshot> cameras,
+                       List<EncoderSnapshot> videoEncoders,
                        boolean qhd120EncoderPreflight, String cameraError) {
             this.device = device;
             this.cameras = Collections.unmodifiableList(new ArrayList<>(cameras));
+            this.videoEncoders = Collections.unmodifiableList(new ArrayList<>(videoEncoders));
             this.qhd120EncoderPreflight = qhd120EncoderPreflight;
             this.cameraError = cameraError;
         }
@@ -195,6 +235,7 @@ public final class CameraCapabilityRegistry {
         boolean encoderSupportsQhd120 = hasEncoderSupport(
                 VIDEO_AVC, QHD_WIDTH, QHD_HEIGHT, QHD_120_FPS);
         List<CameraSnapshot> cameras = new ArrayList<>();
+        List<EncoderSnapshot> videoEncoders = readVideoEncoders();
         String cameraError = null;
 
         try {
@@ -221,7 +262,8 @@ public final class CameraCapabilityRegistry {
             cameraError = "Camera capability access failed: " + safeMessage(e);
         }
 
-        return new Report(device, cameras, encoderSupportsQhd120, cameraError);
+        return new Report(device, cameras, videoEncoders,
+                encoderSupportsQhd120, cameraError);
     }
 
     private static DeviceSnapshot inspectDevice(Context context) {
@@ -229,6 +271,12 @@ public final class CameraCapabilityRegistry {
                 context.getSystemService(Context.ACTIVITY_SERVICE);
         int memoryClassMb = activityManager != null
                 ? activityManager.getMemoryClass() : 0;
+        int legacyCameraCount = -1;
+        try {
+            legacyCameraCount = Camera.getNumberOfCameras();
+        } catch (RuntimeException ignored) {
+            // Camera1 enumeration may be blocked by permission or vendor firmware.
+        }
         boolean lowRam = activityManager != null && activityManager.isLowRamDevice();
         ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
         if (activityManager != null) {
@@ -272,7 +320,8 @@ public final class CameraCapabilityRegistry {
         }
 
         return new DeviceSnapshot(deviceName, abi, Build.VERSION.SDK_INT,
-                memoryClassMb, totalRamMb, availableRamMb, lowRam, gyroscope,
+                legacyCameraCount, memoryClassMb, totalRamMb, availableRamMb,
+                lowRam, gyroscope,
                 neuralApiAdvertised, thermalStatus, thermalLabel(thermalStatus));
     }
 
@@ -437,6 +486,68 @@ public final class CameraCapabilityRegistry {
             // Vendor codec metadata can be incomplete or inconsistent.
         }
         return false;
+    }
+
+    /**
+     * Enumerates video encoder declarations. Published ranges are not proof
+     * that a real-time stream can sustain a requested resolution and frame rate.
+     */
+    private static List<EncoderSnapshot> readVideoEncoders() {
+        List<EncoderSnapshot> result = new ArrayList<>();
+        try {
+            MediaCodecList codecList = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+            for (MediaCodecInfo codecInfo : codecList.getCodecInfos()) {
+                if (!codecInfo.isEncoder()) {
+                    continue;
+                }
+                for (String mimeType : codecInfo.getSupportedTypes()) {
+                    if (mimeType == null
+                            || !mimeType.toLowerCase(Locale.US).startsWith("video/")) {
+                        continue;
+                    }
+                    try {
+                        MediaCodecInfo.CodecCapabilities codecCapabilities =
+                                codecInfo.getCapabilitiesForType(mimeType);
+                        MediaCodecInfo.VideoCapabilities videoCapabilities =
+                                codecCapabilities.getVideoCapabilities();
+                        if (videoCapabilities == null) {
+                            continue;
+                        }
+                        Range<Integer> widths = videoCapabilities.getSupportedWidths();
+                        Range<Integer> heights = videoCapabilities.getSupportedHeights();
+                        Range<Integer> frameRates = videoCapabilities.getSupportedFrameRates();
+                        MediaCodecInfo.CodecProfileLevel[] profiles =
+                                codecCapabilities.profileLevels;
+                        result.add(new EncoderSnapshot(
+                                codecInfo.getName(),
+                                mimeType,
+                                formatIntegerRange(widths),
+                                formatIntegerRange(heights),
+                                formatIntegerRange(frameRates),
+                                profiles == null ? 0 : profiles.length,
+                                contains(codecCapabilities.colorFormats,
+                                        MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)));
+                    } catch (RuntimeException ignored) {
+                        // A broken descriptor for one MIME type must not hide other encoders.
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // A vendor MediaCodecList failure leaves the inventory empty.
+        }
+        Collections.sort(result, new Comparator<EncoderSnapshot>() {
+            @Override
+            public int compare(EncoderSnapshot first, EncoderSnapshot second) {
+                int mimeOrder = first.mimeType.compareTo(second.mimeType);
+                return mimeOrder != 0 ? mimeOrder : first.codecName.compareTo(second.codecName);
+            }
+        });
+        return result;
+    }
+
+    private static String formatIntegerRange(Range<Integer> range) {
+        return range == null ? "Not reported"
+                : range.getLower() + "–" + range.getUpper();
     }
 
     private static boolean contains(int[] values, int expected) {
