@@ -87,7 +87,7 @@ jobs:
           grep -F "getHighSpeedVideoSizesFor" "$CAPABILITIES"
           grep -F "areSizeAndRateSupported" "$CAPABILITIES"
           grep -F "THERMAL_SEVERE" "$BUDGET"
-          grep -F "trackingMaxWidth, trackingMaxHeight" "$TRACKER"
+          grep -F "maxTrackingWidth, int maxTrackingHeight" "$TRACKER"
           grep -F "inspectProcessingBudget" "$ACTIVITY"
           grep -F "CameraCapabilityReportActivity" "$SETTINGS"
           grep -F "adaptiveBudgetPausesAtSevereThermalStatus" "$TESTS"
