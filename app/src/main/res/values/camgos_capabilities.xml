@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camgos_capability_report_title">Device capabilities</string>
+    <string name="camgos_capability_report_summary">Inspect camera hardware, video streams, encoders, memory and thermal status</string>
+</resources>
