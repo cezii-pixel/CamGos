@@ -191,6 +191,17 @@ public class PreferenceSubVideo extends PreferenceSubScreen {
             });
         }
 
+        Preference capabilityReportPreference =
+                findPreference("preference_camgos_capability_report");
+        if (capabilityReportPreference != null) {
+            capabilityReportPreference.setOnPreferenceClickListener(preference -> {
+                Intent intent = new Intent(getActivity(),
+                        net.sourceforge.opencamera.camgos.ui.CameraCapabilityReportActivity.class);
+                startActivity(intent);
+                return true;
+            });
+        }
+
         setupDependencies();
 
         if( MyDebug.LOG )
