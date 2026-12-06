@@ -1,58 +1,74 @@
 # CamGo's
 
-**CamGo's** is an Android camera derivative based on Open Camera 1.56.2, with a graphite identity and a staged computational-imaging engine.
+**CamGo's** is an Android camera derivative based on Open Camera 1.56.2, with a graphite identity and staged computational-imaging features.
 
-## Verified build
+## Current implementation
 
-The latest CI run completed successfully on December 6, 2026:
+- Application ID: `com.camgos.camera`
+- Development version: `0.1.0-dev`
+- Android minimum target: API 23, subject to device validation
+- Camera1 fallback and Camera2 support are retained from the upstream base.
+- Launcher identity uses the CamGo's wordmark label and a minimal vector camera icon.
+- Main visual resources use charcoal, graphite, neutral white, and a restrained recording red.
 
-- 12 JVM tests passed.
-- Debug APK assembled with Java 17 and Android SDK 36.
-- APK manifest verified as package ID `com.camgos.camera` and launcher label `CamGo’s`.
-- APK uploaded as the `CamGos-debug` artifact.
+## Post-recording video stabilization
 
-[Open successful CI run and APK artifact](https://github.com/cezii-pixel/CamGos/actions/runs/47663840443)
+The video settings screen includes **Stabilize a recorded video**.
 
-## Implemented source-level foundations
+1. Select a source video using Android's document picker.
+2. Choose a separate MP4 destination.
+3. CamGo copies the source to a temporary workspace, processes it on a background worker, and writes a new file.
+4. Progress and cancellation are available. The source is never overwritten.
 
-- CamGo application ID, launcher label, vector camera mark, and charcoal/graphite resource tokens.
-- `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED feature execution states.
-- `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight check for QHD/120 requests.
-- `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC motion estimation.
-- Bounded tracking input: frames are reduced to at most 640×480 and feature candidates are kept to a fixed grid budget; returned translation is scaled to original frame pixels.
-- `MotionSmoothingFilter`: bounded-window trajectory smoothing and crop estimate.
-- `Nv21FrameWarper`: offline NV21 luma/chroma warp with automatic border-safe crop and rejection of excessive motion.
-- `OfflineVideoStabilizer`: source-level post-recording decode, visual tracking, warp, re-encode, audio remux, timestamp preservation, cancellation, and bounded-memory checks. Not yet connected to a user-facing action or device-validated.
-- JVM tests for capability decisions, translation tracking, high-resolution coordinate scaling, blank-frame rejection, smoother reset, and NV21 warp boundaries.
+The processing path includes flexible-YUV decode, feature-point motion estimation, trajectory smoothing, border-safe NV21 warp, video encode, original audio-track remux, timestamp preservation, temporary-output cleanup, and a heap-based frame memory guard.
 
-## What is not complete yet
+This is an **offline** stabilization workflow. It is not yet connected to live camera preview or the active recorder.
 
-The source-level tracker and warp are **not yet connected** to the camera recorder or a post-recording video pipeline. The following remain open:
+## Implemented source modules
 
-- MediaExtractor/MediaCodec decode, frame scheduling, warp, encode, audio remux, timestamp preservation, cancellation, and output metadata.
-- Actual Camera2 constrained high-speed capture session configuration and recording validation for QHD/120.
-- AI telephoto model, burst alignment/fusion, and tiled 12K super-resolution model runtime.
-- Full viewfinder/UI redesign and settings integration.
-- Physical-device smoke tests, including API 23 legacy devices and the requested low-end compatibility target.
+- `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED execution states.
+- `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight checks for QHD/120 requests.
+- `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC similarity-motion estimation.
+- Bounded tracking: input is reduced to at most 640×480 with a fixed-grid feature budget; translation is scaled back to original-frame pixels.
+- `MotionSmoothingFilter`: bounded-window path smoothing and crop estimate.
+- `Nv21FrameWarper`: luma/chroma warp with safe crop; it rejects transforms that would expose invalid frame borders.
+- `OfflineVideoStabilizer`: recorded-video decode, tracking, warp, re-encode, audio remux, cancellation, progress, and memory checks.
+- `OfflineVideoStabilizationActivity`: document-picker workflow for source and destination, progress, and cancellation.
 
-An APK build and JVM tests do not prove camera operation on physical hardware. The current build is a CamGo-branded, test-passing development build, not a finished camera release.
+## Verification
 
-## Product constraints
+The CI run on December 6, 2026 passed JVM unit tests, assembled the CamGo-branded debug APK, verified the package ID and launcher label, and uploaded the `CamGos-debug` artifact.
 
-- Android minimum target: API 23 (Android 6.0), subject to device testing.
-- Preserve Camera1 fallback and Camera2 where supported.
-- Native QHD/120 is available only when camera stream, encoder, and actual capture session all support it.
-- AI/digital zoom must never be represented as optical telephoto.
-- 12K output is an upscaled file size, not guaranteed 12K optical detail.
-- Low-end devices use bounded capture/tracking, deferred processing, or an explicit unsupported state.
+[Open the passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47665349795)
+
+A subsequent run is verifying the separate `0.1.0-dev` version metadata.
+
+## Remaining work
+
+- Real-video codec, audio-sync, and stabilization-quality tests on physical devices.
+- Live stabilization integration for Camera1/Camera2 preview and recording.
+- Actual constrained high-speed capture-session validation for QHD/120.
+- AI telephoto model, burst alignment/fusion, and tiled super-resolution runtime.
+- Full viewfinder redesign and additional camera-control integration.
+- API 23 legacy-device, low-memory, thermal, and storage-pressure validation.
+- Release signing, privacy/security review, and GPL corresponding-source packaging.
+
+A successful APK build and JVM tests do not prove the camera or offline codec path works on every physical device. CamGo's remains a development build, not a production release.
+
+## Hardware truth
+
+- Native QHD/120 requires camera stream support, encoder support, and a successful capture-session configuration.
+- AI/digital zoom is not optical telephoto.
+- A 12K output file is an upscale, not guaranteed 12K optical detail.
+- Low-end devices must use deferred processing or show an explicit unsupported state when their memory, codec, or thermal budget is insufficient.
 
 ## Repository branches
 
 - `main`: CI workflows and stable repository entry.
-- `develop`: project plan, architecture, and UI specification.
+- `develop`: engineering plan, architecture, and UI specification.
 - `upstream/open-camera-1.56.2`: converted official upstream history.
 - `camgos/base-1.56.2`: CamGo's application and implementation branch.
 
 ## Licensing
 
-Open Camera is GPL-3.0-or-later. Preserve the upstream license and copyright notices. A distributed derivative must satisfy GPL corresponding-source requirements. All added dependencies, models, datasets, fonts, and visual assets require their own license audit.
+Open Camera is GPL-3.0-or-later. Preserve upstream license and copyright notices. Distributed derivatives must meet GPL corresponding-source requirements. Audit all added dependencies, models, datasets, fonts, and assets independently.
