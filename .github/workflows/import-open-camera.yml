@@ -15,6 +15,10 @@ on:
         description: "New CamGo's branch containing upstream source plus project docs"
         required: true
         default: "camgos/base-1.56.2"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/import-open-camera.yml
 
 permissions:
   contents: write
@@ -25,14 +29,15 @@ concurrency:
 
 jobs:
   import:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[camgos-import-open-camera]')
     runs-on: ubuntu-latest
+    env:
+      UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || '0dd4cbe78872df2c6e4eb6cee3fb0d5637b0f52e' }}
+      TARGET_BRANCH: ${{ github.event.inputs.target_branch || 'upstream/open-camera-1.56.2' }}
+      INTEGRATION_BRANCH: ${{ github.event.inputs.integration_branch || 'camgos/base-1.56.2' }}
     steps:
       - name: Validate inputs
         shell: bash
-        env:
-          UPSTREAM_REF: ${{ inputs.upstream_ref }}
-          TARGET_BRANCH: ${{ inputs.target_branch }}
-          INTEGRATION_BRANCH: ${{ inputs.integration_branch }}
         run: |
           set -euo pipefail
           [[ "$UPSTREAM_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "upstream_ref must be a 40-character commit SHA"; exit 1; }
@@ -41,8 +46,6 @@ jobs:
           [[ "$TARGET_BRANCH" != "$INTEGRATION_BRANCH" ]] || { echo "Branch names must differ"; exit 1; }
 
       - name: Clone official SourceForge repository
-        env:
-          UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
           set -euo pipefail
           git clone https://git.code.sf.net/p/opencamera/code upstream
@@ -53,7 +56,6 @@ jobs:
       - name: Push clean upstream snapshot and history
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_BRANCH: ${{ inputs.target_branch }}
         run: |
           set -euo pipefail
           cd upstream
@@ -70,8 +72,6 @@ jobs:
       - name: Create integration branch with CamGo's documentation
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_BRANCH: ${{ inputs.target_branch }}
-          INTEGRATION_BRANCH: ${{ inputs.integration_branch }}
         run: |
           set -euo pipefail
           git clone --branch "$TARGET_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" integration
