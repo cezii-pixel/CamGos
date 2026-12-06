@@ -11,6 +11,10 @@ on:
         description: "New clean upstream branch"
         required: true
         default: "upstream/open-camera-1.56.2"
+      integration_branch:
+        description: "New CamGo's branch containing upstream source plus project docs"
+        required: true
+        default: "camgos/base-1.56.2"
 
 permissions:
   contents: write
@@ -28,10 +32,13 @@ jobs:
         env:
           UPSTREAM_REF: ${{ inputs.upstream_ref }}
           TARGET_BRANCH: ${{ inputs.target_branch }}
+          INTEGRATION_BRANCH: ${{ inputs.integration_branch }}
         run: |
           set -euo pipefail
           [[ "$UPSTREAM_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "upstream_ref must be a 40-character commit SHA"; exit 1; }
           [[ "$TARGET_BRANCH" =~ ^upstream/[a-zA-Z0-9._/-]+$ ]] || { echo "target_branch must start with upstream/"; exit 1; }
+          [[ "$INTEGRATION_BRANCH" =~ ^camgos/[a-zA-Z0-9._/-]+$ ]] || { echo "integration_branch must start with camgos/"; exit 1; }
+          [[ "$TARGET_BRANCH" != "$INTEGRATION_BRANCH" ]] || { echo "Branch names must differ"; exit 1; }
 
       - name: Clone official SourceForge repository
         env:
@@ -59,3 +66,23 @@ jobs:
           git remote add camgos "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git switch -c "$TARGET_BRANCH"
           git push camgos "HEAD:refs/heads/$TARGET_BRANCH"
+
+      - name: Create integration branch with CamGo's documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+          INTEGRATION_BRANCH: ${{ inputs.integration_branch }}
+        run: |
+          set -euo pipefail
+          git clone --branch "$TARGET_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" integration
+          cd integration
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$INTEGRATION_BRANCH" >/dev/null 2>&1; then
+            echo "Integration branch already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git fetch origin develop
+          git switch -c "$INTEGRATION_BRANCH"
+          git merge --allow-unrelated-histories --no-edit origin/develop
+          git push origin "HEAD:refs/heads/$INTEGRATION_BRANCH"
