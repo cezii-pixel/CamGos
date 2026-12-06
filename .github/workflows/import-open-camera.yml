@@ -55,17 +55,19 @@ jobs:
           git -C upstream-source update-ref refs/heads/camgos-pinned "$UPSTREAM_REF"
           echo "Verified upstream commit: $UPSTREAM_REF"
 
-      - name: Convert upstream Git history to GitHub-compatible SHA-1
+      - name: Convert upstream Git history to GitHub repository format
         run: |
           set -euo pipefail
           git -C upstream-source fast-export --all --signed-tags=strip --signed-commits=strip > "$RUNNER_TEMP/opencamera.fast-export"
-          git init --quiet --object-format=sha1 upstream
+          git init --quiet --object-format=sha256 upstream
           git -C upstream fast-import --quiet < "$RUNNER_TEMP/opencamera.fast-export"
+          test "$(git -C upstream rev-parse --show-object-format)" = "sha256"
           test -n "$(git -C upstream rev-parse --verify refs/heads/camgos-pinned^{commit})"
           PINNED_SHA="$(git -C upstream rev-parse refs/heads/camgos-pinned)"
+          [[ "$PINNED_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "Converted commit is not a SHA-256 object ID"; exit 1; }
           git -C upstream update-ref "refs/heads/$TARGET_BRANCH" "$PINNED_SHA"
-          echo "Converted pinned commit to GitHub SHA-1 object: $PINNED_SHA"
-          echo "SourceForge commit: $UPSTREAM_REF"
+          echo "Converted GitHub SHA-256 commit: $PINNED_SHA"
+          echo "Original SourceForge SHA-1 commit: $UPSTREAM_REF"
 
       - name: Push converted upstream history
         env:
