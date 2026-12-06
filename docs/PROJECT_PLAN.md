@@ -135,6 +135,31 @@ For legacy/low-end devices:
 
 J2 Prime-class devices are compatibility targets for basic camera access and deferred/lightweight features, not a promise of native QHD/120 FPS.
 
+## 7. Verified implementation ledger (December 6, 2026)
+
+### Built and tested in CI
+- Official Open Camera 1.56.2 source imported into its own upstream branch.
+- CamGo integration branch created without overwriting the upstream README.
+- CamGo application ID, launcher label, vector camera icon, and graphite color resources.
+- Feature execution planner and camera/encoder QHD120 preflight probe.
+- Sparse visual motion tracker using Shi-Tomasi, pyramidal Lucas-Kanade, forward/backward validation, and RANSAC.
+- Tracking workload bounded to a maximum 640×480 working frame and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
+- Motion path smoothing and crop estimate.
+- NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
+- 12 JVM tests passed; rebranded debug APK built; APK package ID and launcher label verified by Android build tools.
+
+CI evidence: https://github.com/cezii-pixel/CamGos/actions/runs/47663840443
+
+### Still not integrated or device-verified
+- The tracker and NV21 warper are not connected to a MediaExtractor/MediaCodec post-recording video pipeline.
+- No live stabilization path is connected to Camera1 or Camera2 preview/recording.
+- QHD/120 has only a camera/encoder preflight probe; no constrained high-speed capture session or physical recording test is implemented.
+- AI telephoto and tiled 12K super-resolution models/runtime are not included.
+- The full viewfinder redesign and user-facing feature controls remain to be built.
+- No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
+
+These are explicit remaining tasks, not claims of completed behavior. A development APK passing CI is not a production-ready release.
+
 ## 6. Definition of done
 
 - PLANNED: scoped, not implemented.
