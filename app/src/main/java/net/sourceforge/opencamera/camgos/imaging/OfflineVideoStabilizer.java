@@ -140,9 +140,16 @@ public final class OfflineVideoStabilizer {
             throw new IOException("Unable to create the output directory.");
         }
 
-        File temporaryFile = new File(outputFile.getAbsolutePath() + ".camgos-part.mp4");
-        if (temporaryFile.exists() && !temporaryFile.delete()) {
-            throw new IOException("Unable to clear a previous temporary output.");
+        if (outputFile.exists()) {
+            throw new IOException("The destination already exists. Choose a new output file.");
+        }
+
+        // Allocate a unique temporary file on the same volume as the destination.
+        // This avoids collisions between concurrent exports and lets renameTo()
+        // remain a same-filesystem finalization step.
+        File temporaryFile = File.createTempFile("camgos-part-", ".mp4", parent);
+        if (!temporaryFile.delete()) {
+            throw new IOException("Unable to prepare a temporary output file.");
         }
 
         MediaExtractor videoExtractor = null;
@@ -231,14 +238,13 @@ public final class OfflineVideoStabilizer {
             }
             muxer.stop();
             state.muxerStarted = false;
-            success = true;
-
-            if (outputFile.exists() && !outputFile.delete()) {
-                throw new IOException("Unable to replace the destination file.");
+            if (outputFile.exists()) {
+                throw new IOException("The destination was created while processing was running.");
             }
             if (!temporaryFile.renameTo(outputFile)) {
                 throw new IOException("Unable to finalize the stabilized video.");
             }
+            success = true;
 
             if (progressListener != null) {
                 progressListener.onProgress(1.0f, counters.frames);
@@ -384,6 +390,9 @@ public final class OfflineVideoStabilizer {
                             smoother.reset();
                         }
                     }
+                    // Retain the current source frame for the next optical-flow step.
+                    // The tracker downsamples internally and never owns/recycles this buffer.
+                    previousGray = currentGray;
 
                     long presentationTimeUs = Math.max(0L, decoderInfo.presentationTimeUs);
                     if (presentationTimeUs <= lastEncoderPtsUs) {
