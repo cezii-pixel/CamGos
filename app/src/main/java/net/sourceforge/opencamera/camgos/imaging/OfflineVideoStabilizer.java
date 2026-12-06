@@ -653,7 +653,7 @@ public final class OfflineVideoStabilizer {
                     }
                     MediaCodecInfo.VideoCapabilities video =
                             capabilities.getVideoCapabilities();
-                    if (video != null && video.areSizeSupported(width, height)) {
+                    if (video != null && video.isSizeSupported(width, height)) {
                         return info;
                     }
                 } catch (RuntimeException ignored) {
