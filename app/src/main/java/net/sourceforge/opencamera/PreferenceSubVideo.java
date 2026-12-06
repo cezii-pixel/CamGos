@@ -1,5 +1,6 @@
 package net.sourceforge.opencamera;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
@@ -177,6 +178,17 @@ public class PreferenceSubVideo extends PreferenceSubScreen {
                 pref.setEntries(R.array.preference_record_audio_src_entries_preandroid7);
                 pref.setEntryValues(R.array.preference_record_audio_src_values_preandroid7);
             }
+        }
+
+        Preference stabilizeVideoPreference =
+                findPreference("preference_camgos_stabilize_video");
+        if (stabilizeVideoPreference != null) {
+            stabilizeVideoPreference.setOnPreferenceClickListener(preference -> {
+                Intent intent = new Intent(getActivity(),
+                        net.sourceforge.opencamera.camgos.ui.OfflineVideoStabilizationActivity.class);
+                startActivity(intent);
+                return true;
+            });
         }
 
         setupDependencies();
