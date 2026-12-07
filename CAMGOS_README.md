@@ -28,7 +28,8 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 - `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED execution states.
 - `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight checks for QHD/120 requests.
-- `CameraCapabilityRegistry`: per-camera Camera2 features, advertised video/high-speed stream profiles, codec preflight, device memory, ABI, gyroscope and thermal inventory.
+- `CameraCapabilityRegistry`: per-camera Camera2 features, standard AE FPS ranges, per-video-size minimum frame duration estimates, advertised high-speed stream profiles, video encoder inventory, device memory, ABI, gyroscope and thermal inventory.
+- `CaptureFpsSelector`: pure-Java preflight policy that intersects camera FPS ranges, configured stream-duration limits and encoder FPS limits, while keeping display refresh separate from saved capture FPS.
 - `CameraCapabilityReportActivity`: on-device report linked from Settings > Video > Device capabilities. High-speed support is shown as a candidate, not a validated capture mode.
 - `AdaptiveProcessingBudget`: checks current memory and thermal conditions before offline stabilization and selects a lower optical-flow working size on constrained devices.
 - `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC similarity-motion estimation.
@@ -54,6 +55,7 @@ The offline processor now retains each preceding frame for optical-flow tracking
 - AI telephoto model, burst alignment/fusion, and tiled super-resolution runtime.
 - Full viewfinder redesign and additional camera-control integration.
 - Full adaptive scheduler, including thermal monitoring while a job is running, cross-screen/process job serialization, resumable jobs and measured GPU/NNAPI execution.
+- Live Photo: full-resolution still plus paired pre-/post-shutter motion clip, compressed rolling buffer, camera-session integration, HD/FPS selection and Camera1 fallback. See [the capture workflow](docs/WORKFLOW.md).
 - API 23 legacy-device, low-memory, thermal, and storage-pressure validation.
 - Release signing, privacy/security review, and GPL corresponding-source packaging.
 
