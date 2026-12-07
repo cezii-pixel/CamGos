@@ -282,6 +282,16 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
+        // One-time CamGo migration: the first CamGo build defaults compatible video
+        // capture to hardware EIS. A later user opt-out is preserved across launches.
+        final String camgosEisDefaultMigration = "camgos_eis_default_enabled_v1";
+        if (!sharedPreferences.getBoolean(camgosEisDefaultMigration, false)) {
+            sharedPreferences.edit()
+                    .putBoolean(PreferenceKeys.VideoStabilizationPreferenceKey, true)
+                    .putBoolean(camgosEisDefaultMigration, true)
+                    .apply();
+        }
+
         // determine whether we should support "auto stabilise" feature
         // risk of running out of memory on lower end devices, due to manipulation of large bitmaps
         ActivityManager activityManager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
@@ -2383,6 +2393,101 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         if( !block_startup_toast ) {
             this.showPhotoVideoToast(true);
+        }
+    }
+
+    /** Called by the CamGo viewfinder stabilizer control. */
+    public void clickedCamGosStabilizer(View view) {
+        if (preview == null || !preview.isVideo()) {
+            return;
+        }
+        if (preview.isVideoRecording()) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_eis_locked_during_recording,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!preview.supportsVideoStabilization()) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_eis_hardware_unavailable,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this,
+                    net.sourceforge.opencamera.camgos.ui.OfflineVideoStabilizationActivity.class));
+            return;
+        }
+
+        boolean enable = !preview.isVideoStabilizationActive();
+        if (!preview.setVideoStabilizationEnabled(enable)) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_eis_apply_failed,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            updateCamGosStabilizerUi();
+            return;
+        }
+
+        PreferenceManager.getDefaultSharedPreferences(this)
+                .edit()
+                .putBoolean(PreferenceKeys.VideoStabilizationPreferenceKey, enable)
+                .apply();
+        android.widget.Toast.makeText(this,
+                enable ? R.string.camgos_eis_enabled : R.string.camgos_eis_disabled,
+                android.widget.Toast.LENGTH_SHORT).show();
+        updateCamGosStabilizerUi();
+    }
+
+    /**
+     * Keeps the on-viewfinder control synchronized with the camera controller.
+     * A requested EIS state is not a guarantee for every resolution/FPS pair;
+     * the camera HAL remains responsible for the final supported combination.
+     */
+    public void updateCamGosStabilizerUi() {
+        ImageButton control = findViewById(R.id.camgos_stabilizer);
+        if (control == null) {
+            return;
+        }
+        boolean inVideoMode = preview != null && preview.isVideo();
+        int targetVisibility = inVideoMode ? View.VISIBLE : View.GONE;
+        boolean visibilityChanged = control.getVisibility() != targetVisibility;
+        if (visibilityChanged) {
+            control.setVisibility(targetVisibility);
+        }
+        if (!inVideoMode) {
+            return;
+        }
+
+        boolean supported = preview.supportsVideoStabilization();
+        boolean enabled = supported && preview.isVideoStabilizationActive();
+        boolean recording = preview.isVideoRecording();
+        control.setImageResource(R.drawable.ic_camgos_stabilizer);
+        if (supported) {
+            control.setColorFilter(getResources().getColor(
+                    enabled ? R.color.camgos_stabilizer_active : R.color.camgos_text_primary));
+            control.setBackgroundResource(enabled
+                    ? R.drawable.camgos_control_surface_active
+                    : R.drawable.camgos_control_surface);
+            String description = getString(enabled
+                    ? R.string.camgos_eis_accessibility_on
+                    : R.string.camgos_eis_accessibility_off);
+            if (recording) {
+                description += " " + getString(R.string.camgos_eis_locked_during_recording);
+            }
+            control.setContentDescription(description);
+        }
+        else {
+            control.setColorFilter(getResources().getColor(R.color.camgos_text_secondary));
+            control.setBackgroundResource(R.drawable.camgos_control_surface);
+            control.setContentDescription(getString(
+                    R.string.camgos_eis_accessibility_unavailable));
+        }
+        control.setAlpha(recording ? 0.62f : 1.0f);
+        control.setEnabled(true);
+
+        if (visibilityChanged && mainUI != null) {
+            control.post(() -> {
+                if (mainUI != null) {
+                    mainUI.layoutUI();
+                }
+            });
         }
     }
 
