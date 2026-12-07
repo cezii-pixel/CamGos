@@ -23,6 +23,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reads the device's advertised camera, encoder and runtime capabilities.
@@ -36,6 +38,7 @@ public final class CameraCapabilityRegistry {
     private static final int QHD_HEIGHT = 1440;
     private static final int QHD_120_FPS = 120;
     private static final String VIDEO_AVC = "video/avc";
+    private static final Map<String, Integer> ENCODER_FPS_CACHE = new ConcurrentHashMap<>();
 
     private CameraCapabilityRegistry() {
     }
@@ -557,6 +560,77 @@ public final class CameraCapabilityRegistry {
             // Vendor codec metadata can be incomplete or inconsistent.
         }
         return false;
+    }
+
+    /**
+     * Returns the highest integer frame rate reported for an exact encoder
+     * size query. This is a capability preflight, not proof of sustained output.
+     */
+    public static int getMaxSupportedEncoderFrameRate(String mimeType,
+                                                       int width,
+                                                       int height,
+                                                       int ceilingFps) {
+        if (mimeType == null || mimeType.trim().isEmpty()
+                || width <= 0 || height <= 0 || ceilingFps <= 0) {
+            return 0;
+        }
+        String key = mimeType.toLowerCase(Locale.US) + ":"
+                + width + "x" + height + ":" + ceilingFps;
+        Integer cached = ENCODER_FPS_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int best = 0;
+        try {
+            MediaCodecList codecList = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+            for (MediaCodecInfo codecInfo : codecList.getCodecInfos()) {
+                if (!codecInfo.isEncoder()) {
+                    continue;
+                }
+                for (String supportedType : codecInfo.getSupportedTypes()) {
+                    if (!mimeType.equalsIgnoreCase(supportedType)) {
+                        continue;
+                    }
+                    try {
+                        MediaCodecInfo.VideoCapabilities videoCapabilities =
+                                codecInfo.getCapabilitiesForType(supportedType).getVideoCapabilities();
+                        if (videoCapabilities == null) {
+                            continue;
+                        }
+                        best = Math.max(best, maxRateForExactSize(
+                                videoCapabilities, width, height, ceilingFps));
+                        best = Math.max(best, maxRateForExactSize(
+                                videoCapabilities, height, width, ceilingFps));
+                    } catch (RuntimeException ignored) {
+                        // Skip a malformed codec descriptor, not the entire inventory.
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Leave zero when the platform cannot enumerate encoders safely.
+        }
+        ENCODER_FPS_CACHE.put(key, best);
+        return best;
+    }
+
+    private static int maxRateForExactSize(MediaCodecInfo.VideoCapabilities capabilities,
+                                           int width, int height, int ceilingFps) {
+        try {
+            Range<Double> supportedRates = capabilities.getSupportedFrameRatesFor(width, height);
+            if (supportedRates == null) {
+                return 0;
+            }
+            int candidate = Math.min(ceilingFps, (int) Math.floor(supportedRates.getUpper()));
+            int minimum = Math.max(1, (int) Math.ceil(supportedRates.getLower()));
+            for (int fps = candidate; fps >= minimum; fps--) {
+                if (capabilities.areSizeAndRateSupported(width, height, (double) fps)) {
+                    return fps;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // This codec may support the opposite width/height orientation instead.
+        }
+        return 0;
     }
 
     /**
