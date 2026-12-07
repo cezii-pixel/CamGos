@@ -4647,9 +4647,8 @@ public class CameraController2 extends CameraController {
                     }
                 }
                 live_photo_surface = previousSurface;
-                if (previousSurface != null && previewBuilder != null) {
-                    previewBuilder.addTarget(previousSurface);
-                }
+                // The successful-session callback owns adding the restored
+                // surface target. Do not add it here or it would be duplicated.
                 createCaptureSession(true, null, null, null, false);
             } catch (CameraControllerException | RuntimeException restoreError) {
                 Log.e(TAG, "Unable to restore the Camera2 preview after Live Photo rejection",
@@ -8079,6 +8078,7 @@ public class CameraController2 extends CameraController {
         @Override
         public void onCaptureStarted(@NonNull CameraCaptureSession session, @NonNull CaptureRequest request, long timestamp, long frameNumber) {
             if (getRequestTagType(request) == RequestTagType.CAPTURE
+                    && burst_type == BurstType.BURSTTYPE_NONE
                     && live_photo_surface != null
                     && live_photo_capture_callback != null) {
                 live_photo_capture_callback.onShutterStarted(timestamp);
