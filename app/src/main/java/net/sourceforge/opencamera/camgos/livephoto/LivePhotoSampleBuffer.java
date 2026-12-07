@@ -101,9 +101,7 @@ public final class LivePhotoSampleBuffer {
                 || postShutterDurationUs <= 0L
                 || postShutterDurationUs > maxBufferedDurationUs
                 || shutterTimestampUs < preShutterDurationUs
-                || rollingSamples.isEmpty()
-                || rollingSamples.get(rollingSamples.size() - 1).presentationTimeUs
-                > shutterTimestampUs) {
+                || rollingSamples.isEmpty()) {
             return null;
         }
         final long preWindowStartUs = shutterTimestampUs - preShutterDurationUs;
@@ -126,31 +124,49 @@ public final class LivePhotoSampleBuffer {
             return null;
         }
 
-        List<Sample> preShutterSamples = new ArrayList<>();
+        // The encoder callback can lag behind Camera2's still-capture callback.
+        // Include already-arrived post-shutter samples up to the first sample
+        // at/after the requested end timestamp instead of rejecting the window.
+        List<Sample> captureSamples = new ArrayList<>();
         long captureBytes = 0L;
+        boolean hasPreShutterSample = false;
+        boolean hasPostShutterEnd = false;
         for (int i = startIndex; i < rollingSamples.size(); i++) {
             Sample sample = rollingSamples.get(i);
-            if (sample.presentationTimeUs > shutterTimestampUs) {
+            captureSamples.add(sample);
+            captureBytes += sample.sizeBytes();
+            if (sample.presentationTimeUs <= shutterTimestampUs) {
+                hasPreShutterSample = true;
+            }
+            else if (sample.presentationTimeUs >= postWindowEndUs) {
+                hasPostShutterEnd = true;
                 break;
             }
-            preShutterSamples.add(sample);
-            captureBytes += sample.sizeBytes();
         }
-        if (preShutterSamples.isEmpty() || captureBytes > maxBytes) {
+        if (captureSamples.isEmpty() || !hasPreShutterSample || captureBytes > maxBytes) {
             return null;
         }
 
         // Include the key-frame lead-in in the actual retained duration. The
         // first key frame may predate the requested pre-roll boundary.
-        long captureStartUs = preShutterSamples.get(0).presentationTimeUs;
+        long captureStartUs = captureSamples.get(0).presentationTimeUs;
         if (postWindowEndUs < captureStartUs
                 || postWindowEndUs - captureStartUs > maxBufferedDurationUs) {
             return null;
         }
 
-        activeCapture = new CaptureSession(
-                shutterTimestampUs, postWindowEndUs, preShutterSamples, captureBytes);
-        return activeCapture;
+        CaptureSession capture = new CaptureSession(
+                shutterTimestampUs, postWindowEndUs, captureSamples, captureBytes);
+        // The active capture owns the sample objects now. Clear only the
+        // rolling list (payloads are immutable and shared by reference).
+        clearRollingBuffer();
+        if (hasPostShutterEnd) {
+            completedCapture = capture;
+        }
+        else {
+            activeCapture = capture;
+        }
+        return capture;
     }
 
     /** Cancels an active capture and resets the rolling window. */
@@ -268,12 +284,17 @@ public final class LivePhotoSampleBuffer {
 
         private CaptureSession(long shutterTimestampUs,
                                long expectedEndTimestampUs,
-                               List<Sample> preShutterSamples,
+                               List<Sample> initialSamples,
                                long initialBytes) {
             this.shutterTimestampUs = shutterTimestampUs;
             this.expectedEndTimestampUs = expectedEndTimestampUs;
-            this.samples = new ArrayList<>(preShutterSamples);
+            this.samples = new ArrayList<>(initialSamples);
             this.byteCount = initialBytes;
+            if (!this.samples.isEmpty()
+                    && this.samples.get(this.samples.size() - 1).presentationTimeUs
+                    >= expectedEndTimestampUs) {
+                complete = true;
+            }
         }
 
         private boolean append(Sample sample, long byteBudget) {
