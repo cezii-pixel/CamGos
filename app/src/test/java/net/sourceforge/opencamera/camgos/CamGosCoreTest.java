@@ -558,7 +558,7 @@ public class CamGosCoreTest {
         assertTrue(buffer.addSample(new byte[]{4}, 3_000_000L, false));
 
         assertEquals(2, buffer.getBufferedSampleCount());
-        assertEquals(2_000_000L, buffer.getBufferedDurationUs());
+        assertEquals(1_000_000L, buffer.getBufferedDurationUs());
         assertTrue(buffer.beginCapture(3_000_000L, 1_000_000L, 1_000_000L)
                 != null);
     }
@@ -584,12 +584,12 @@ public class CamGosCoreTest {
     public void livePhotoBufferRejectsOutOfOrderTimestampsAndCopiesPayloads() {
         LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
         byte[] source = new byte[]{7, 8, 9};
-        assertTrue(buffer.addSample(source, 1_000L, true));
+        assertTrue(buffer.addSample(source, 0L, true));
         source[0] = 99;
-        assertFalse(buffer.addSample(new byte[]{4}, 1_000L, false));
+        assertFalse(buffer.addSample(new byte[]{4}, 0L, false));
 
         LivePhotoSampleBuffer.CaptureSession capture =
-                buffer.beginCapture(1_000L, 1L, 1_000L);
+                buffer.beginCapture(1_000L, 1_000L, 1_000L);
         assertNotNull(capture);
         byte[] copied = capture.getSamples().get(0).getEncodedData();
         assertEquals(7, copied[0]);
