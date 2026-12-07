@@ -192,6 +192,14 @@ jobs:
           grep -F "MediaCodec.BUFFER_FLAG_KEY_FRAME" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoEncoder.java"
           grep -F "MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoVideoMuxer.java"
           grep -F "temporary.renameTo(destination)" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoVideoMuxer.java"
+          grep -F "setLivePhotoSurface(Surface surface)" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController.java"
+          grep -F "setLivePhotoSurface(Surface surface)" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          grep -F "getMinimumLivePhotoSessionFrameDurationNs" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          grep -F "live_photo_surface" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          grep -F "preview_surface, imageReader.getSurface(), live_photo_surface" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          grep -F "live_photo_capture_callback.onShutterStarted(timestamp)" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          grep -F "setLivePhotoSurface(android.view.Surface surface)" "app/src/main/java/net/sourceforge/opencamera/preview/Preview.java"
+          grep -F "restoring normal preview" "app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
           grep -F "postWindowEndUs - captureStartUs > maxBufferedDurationUs" "$BUFFER"
           grep -F "livePhotoCaptureContainsPreAndPostShutterSamples" "$TESTS"
           grep -F "livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame" "$TESTS"
@@ -243,3 +251,5 @@ jobs:
 # Rebuild marker: enforce maximum combined pre-roll and post-roll duration.
 
 # Rebuild marker: validate standalone Live Photo encoder and MP4 muxer foundations.
+
+# Rebuild marker: verify Camera2 Live Photo surface session bridge and rollback.
