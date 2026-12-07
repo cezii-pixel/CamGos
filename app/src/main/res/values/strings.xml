@@ -1134,4 +1134,5 @@
     <string name="camgos_header_high_speed_video">High-speed video, hardware stabilization unavailable</string>
     <string name="camgos_header_recording_stabilized">Recording, stabilization on</string>
     <string name="camgos_header_recording_unstabilized">Recording, stabilization off</string>
+    <string name="camgos_header_capture_format">%1$d × %2$d   %3$d fps</string>
 </resources>
