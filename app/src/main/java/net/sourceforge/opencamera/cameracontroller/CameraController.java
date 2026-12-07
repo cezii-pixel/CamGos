@@ -619,6 +619,18 @@ public abstract class CameraController {
     public abstract void clearPreviewFpsRange();
     public abstract List<int []> getSupportedPreviewFpsRange(); // result depends on setting of setVideoHighSpeed()
 
+    /**
+     * Returns the slowest minimum frame duration among the active preview
+     * surface and the requested MediaRecorder output size. Zero means the
+     * backend cannot verify the complete stream combination.
+     *
+     * Camera1 intentionally keeps the default unknown result because it does
+     * not expose the required per-output stream duration metadata.
+     */
+    public long getMinimumVideoSessionFrameDurationNs(int videoWidth, int videoHeight) {
+        return 0L;
+    }
+
     public abstract void setFocusValue(String focus_value);
     public abstract String getFocusValue();
     public abstract float getFocusDistance();
