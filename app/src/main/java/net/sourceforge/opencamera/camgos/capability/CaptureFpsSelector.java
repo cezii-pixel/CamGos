@@ -119,16 +119,43 @@ public final class CaptureFpsSelector {
     }
 
     /**
-     * Active capture variant. It returns only a range already advertised by
-     * the camera. captureFps is capped by the configured stream duration and
-     * encoder, while cameraRangeMinFps/cameraRangeMaxFps retain the exact
-     * original AE range. No synthetic/clipped AE range is ever requested.
+     * Active capture variant. It returns only an entire AE range already
+     * advertised by the camera whose maximum also fits the configured stream
+     * duration and exact encoder rate. It never claims a clipped rate while
+     * requesting a wider camera range.
+     *
+     * Unknown stream duration is rejected for active automatic selection:
+     * without that bound the selected rate cannot be proven safe.
      */
     public static Selection selectExactCameraRange(List<FpsRange> cameraRanges,
                                                     long maxConfiguredStreamMinDurationNs,
                                                     int encoderMaxSupportedFps,
                                                     int displayRefreshHz) {
-        return select(cameraRanges, maxConfiguredStreamMinDurationNs,
+        if (cameraRanges == null || cameraRanges.isEmpty()
+                || maxConfiguredStreamMinDurationNs <= 0L
+                || encoderMaxSupportedFps <= 0) {
+            return null;
+        }
+
+        int streamCap = (int) Math.min(Integer.MAX_VALUE,
+                NANOS_PER_SECOND / maxConfiguredStreamMinDurationNs);
+        int cap = Math.min(streamCap, encoderMaxSupportedFps);
+        if (cap <= 0) {
+            return null;
+        }
+
+        List<FpsRange> safeAdvertisedRanges = new ArrayList<>();
+        for (FpsRange range : cameraRanges) {
+            if (range != null && range.maxFps <= cap) {
+                safeAdvertisedRanges.add(range);
+            }
+        }
+        if (safeAdvertisedRanges.isEmpty()) {
+            return null;
+        }
+
+        // Every returned range now fits the stream and encoder limits in full.
+        return select(safeAdvertisedRanges, maxConfiguredStreamMinDurationNs,
                 encoderMaxSupportedFps, displayRefreshHz);
     }
 
