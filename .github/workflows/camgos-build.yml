@@ -191,6 +191,8 @@ jobs:
           grep -F "livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame" "$TESTS"
           grep -F "livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded" "$TESTS"
           grep -F "livePhotoRejectsPostWindowTimestampOverflow" "$TESTS"
+          grep -F "livePhotoRejectsCombinedPreAndPostDurationBeyondTheBufferBudget" "$TESTS"
+          grep -F "postWindowEndUs - captureStartUs > maxBufferedDurationUs" "$BUFFER"
           grep -F "Long.MAX_VALUE - postShutterDurationUs" "$BUFFER"
           grep -F "Implemented buffer foundation" "$ARCH"
           grep -F "Implemented foundation only" "$WORKFLOW"
@@ -231,3 +233,5 @@ jobs:
 # Rebuild marker: enforce API 23-safe encoded Live Photo buffer arithmetic.
 
 # Rebuild marker: ensure completed samples are the sole retained Live Photo window.
+
+# Rebuild marker: enforce maximum combined pre-roll and post-roll duration.
