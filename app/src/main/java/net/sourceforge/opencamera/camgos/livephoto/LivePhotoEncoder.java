@@ -162,6 +162,11 @@ public final class LivePhotoEncoder implements AutoCloseable {
         return sampleBuffer.isCaptureInProgress();
     }
 
+    public boolean isReadyForCapture() {
+        return running && !sampleBuffer.isCaptureInProgress()
+                && sampleBuffer.isReadyForPreRoll(1_500_000L);
+    }
+
     private final MediaCodec.Callback codecCallback = new MediaCodec.Callback() {
         @Override
         public void onInputBufferAvailable(MediaCodec mediaCodec, int index) {
