@@ -40,6 +40,12 @@ public final class LivePhotoSampleBuffer {
     public synchronized boolean addSample(byte[] encodedData,
                                            long presentationTimeUs,
                                            boolean keyFrame) {
+        // Keep the completed capture as the only retained window until the
+        // consumer takes ownership. This prevents two full byte budgets from
+        // being retained at once.
+        if (completedCapture != null) {
+            return false;
+        }
         if (encodedData == null || encodedData.length == 0 || presentationTimeUs < 0L
                 || presentationTimeUs <= lastInputTimestampUs) {
             return false;
@@ -68,6 +74,10 @@ public final class LivePhotoSampleBuffer {
         }
 
         // A decodable rolling segment must always begin at a key frame.
+        if (rollingSamples.isEmpty() && !keyFrame) {
+            return false;
+        }
+        makeRoomForSample(sample.sizeBytes());
         if (rollingSamples.isEmpty() && !keyFrame) {
             return false;
         }
@@ -167,26 +177,41 @@ public final class LivePhotoSampleBuffer {
                 - rollingSamples.get(0).presentationTimeUs;
     }
 
-    private void trimRollingBuffer() {
-        while (!rollingSamples.isEmpty()
-                && (rollingBytes > maxBytes
-                || getBufferedDurationUs() > maxBufferedDurationUs)) {
-            int nextKeyFrame = -1;
-            for (int i = 1; i < rollingSamples.size(); i++) {
-                if (rollingSamples.get(i).keyFrame) {
-                    nextKeyFrame = i;
-                    break;
-                }
-            }
-            if (nextKeyFrame < 0) {
-                clearRollingBuffer();
+    private void makeRoomForSample(int incomingBytes) {
+        while (!rollingSamples.isEmpty() && rollingBytes > maxBytes - incomingBytes) {
+            if (!discardThroughNextKeyFrame()) {
                 return;
             }
-            for (int i = 0; i < nextKeyFrame; i++) {
-                rollingBytes -= rollingSamples.get(i).sizeBytes();
-            }
-            rollingSamples.subList(0, nextKeyFrame).clear();
         }
+    }
+
+    private void trimRollingBuffer() {
+        while (!rollingSamples.isEmpty()
+                && getBufferedDurationUs() > maxBufferedDurationUs) {
+            if (!discardThroughNextKeyFrame()) {
+                return;
+            }
+        }
+    }
+
+    /** Discards a complete GOP prefix and leaves the next key frame at index 0. */
+    private boolean discardThroughNextKeyFrame() {
+        int nextKeyFrame = -1;
+        for (int i = 1; i < rollingSamples.size(); i++) {
+            if (rollingSamples.get(i).keyFrame) {
+                nextKeyFrame = i;
+                break;
+            }
+        }
+        if (nextKeyFrame < 0) {
+            clearRollingBuffer();
+            return false;
+        }
+        for (int i = 0; i < nextKeyFrame; i++) {
+            rollingBytes -= rollingSamples.get(i).sizeBytes();
+        }
+        rollingSamples.subList(0, nextKeyFrame).clear();
+        return true;
     }
 
     private void failActiveCapture(String reason) {
