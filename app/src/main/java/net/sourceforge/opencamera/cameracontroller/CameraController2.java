@@ -4453,6 +4453,30 @@ public class CameraController2 extends CameraController {
     }
 
     @Override
+    public void setPreviewFpsRange(int min, int max, int targetFps) {
+        if (targetFps <= 0 || targetFps < min / 1000 || targetFps > max / 1000) {
+            setPreviewFpsRange(min, max);
+            return;
+        }
+        if (MyDebug.LOG) {
+            Log.d(TAG, "setPreviewFpsRange with target cadence: "
+                    + min + "-" + max + " milli-fps, target " + targetFps);
+        }
+        camera_settings.ae_target_fps_range = new Range<>(min / 1000, max / 1000);
+        camera_settings.sensor_frame_duration =
+                (long) (1.0 / targetFps * 1_000_000_000L);
+        try {
+            if (camera_settings.setAEMode(previewBuilder, false)) {
+                setRepeatingRequest();
+            }
+        }
+        catch (CameraAccessException e) {
+            MyDebug.logStackTrace(TAG,
+                    "failed to set preview AE range and target cadence", e);
+        }
+    }
+
+    @Override
     public void clearPreviewFpsRange() {
         if( MyDebug.LOG )
             Log.d(TAG, "clearPreviewFpsRange");
