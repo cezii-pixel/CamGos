@@ -449,4 +449,34 @@ public class CamGosCoreTest {
         assertNull(result);
     }
 
+    @Test
+    public void exactFpsSelectionRetainsOriginalAdvertisedRangeWhenStreamCapsRate() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(15, 60));
+
+        CaptureFpsSelector.Selection result =
+                CaptureFpsSelector.selectExactCameraRange(
+                        camera, 33_333_333L, 60, 60);
+
+        assertNotNull(result);
+        assertEquals(30, result.captureFps);
+        assertEquals(15, result.cameraRangeMinFps);
+        assertEquals(60, result.cameraRangeMaxFps);
+    }
+
+    @Test
+    public void exactFpsSelectionCanUseFullAdvertisedRangeWhenStreamAllowsIt() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(15, 60));
+
+        CaptureFpsSelector.Selection result =
+                CaptureFpsSelector.selectExactCameraRange(
+                        camera, 16_666_666L, 60, 60);
+
+        assertNotNull(result);
+        assertEquals(60, result.captureFps);
+        assertEquals(15, result.cameraRangeMinFps);
+        assertEquals(60, result.cameraRangeMaxFps);
+    }
+
 }
