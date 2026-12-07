@@ -2792,13 +2792,20 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
         CameraController controller = preview != null ? preview.getCameraController() : null;
         boolean available = preview != null && !preview.isVideo()
+                && !getApplicationInterface().isImageCaptureIntent()
                 && controller instanceof CameraController2
                 && !controller.isCameraExtension();
         boolean enabled = available && preview.isCamGosLivePhotoEnabled();
+        boolean capturing = enabled
+                && (preview.isCamGosLivePhotoBusy() || livePhotoShutterAccepted);
+        boolean saving = enabled && (livePhotoPairWriting
+                || pendingLivePhotoMotion != null
+                || pendingLivePhotoStillFile != null || pendingLivePhotoStillUri != null);
+        boolean busy = capturing || saving;
         boolean ready = enabled && preview.isCamGosLivePhotoReady();
         control.setVisibility(available ? View.VISIBLE : View.GONE);
-        control.setEnabled(available && !livePhotoPairWriting);
-        control.setAlpha(livePhotoPairWriting ? 0.55f : 1.0f);
+        control.setEnabled(available && !busy);
+        control.setAlpha(busy ? 0.58f : 1.0f);
         control.setImageResource(R.drawable.ic_camgos_live_photo);
         control.setBackgroundResource(enabled
                 ? R.drawable.camgos_control_surface_active
