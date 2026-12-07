@@ -43,6 +43,13 @@ quietly at the edges.
 - The UI uses no heavy blur, permanent card grid, animated decoration or
   high-cost overlays. It remains usable on API 23 and lower-memory devices.
 
+## Capture format indicator
+
+- In Video mode, show the selected output dimensions and video FPS beneath the mode and stabilization state.
+- Read the value from the active `VideoProfile`, not from display refresh metadata.
+- Hide the line in Photo mode and when the camera has no valid video profile.
+- Refresh it after camera setup, switching Photo/Video mode, and recording start/stop.
+
 ## Interaction
 
 - Controls must be thumb reachable and maintain 48dp touch targets where
