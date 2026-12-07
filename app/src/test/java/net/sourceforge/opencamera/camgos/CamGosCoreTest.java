@@ -569,6 +569,18 @@ public class CamGosCoreTest {
     }
 
     @Test
+    public void livePhotoRejectsCombinedPreAndPostDurationBeyondTheBufferBudget() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(2_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 0L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 1_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{3}, 2_000_000L, false));
+
+        // Requested pre/post duration is two seconds, but the keyframe lead-in
+        // makes the actual retained interval three seconds.
+        assertNull(buffer.beginCapture(2_000_000L, 1_000_000L, 1_000_000L));
+    }
+
+    @Test
     public void livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded() {
         LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 12L);
         assertTrue(buffer.addSample(new byte[]{1, 2, 3, 4}, 0L, true));
