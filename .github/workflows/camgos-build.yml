@@ -157,6 +157,8 @@ jobs:
           grep -F "camgos_auto_fps_initialized" "$PREVIEW"
           grep -F "public void setPreviewFpsRange(int min, int max, int targetFps)" "$CONTROLLER"
           grep -F "target cadence" "$CONTROLLER2"
+          grep -F "targetMilliFps" "$CONTROLLER2"
+          grep -F "Math.ceil(reported[0] / 1000.0d)" "$PREVIEW"
           grep -F "camgos_viewfinder_capture_format" "$CAMERA"
           grep -F "camgos_viewfinder_capture_format" "$LAYOUT"
           grep -F "camgos_header_capture_format" "$STRINGS"
@@ -191,3 +193,5 @@ jobs:
           if-no-files-found: error
 
 # Rebuild marker: duplicate EIS accessor removed from integration branch.
+
+# Rebuild marker: validate exact milli-FPS range bounds.
