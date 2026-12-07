@@ -54,6 +54,18 @@ Settings > Video > **Device capabilities** opens a compact, scrollable report us
 
 The report labels QHD/120 information as a **preflight candidate** only. It explicitly states that camera-session creation and sustained recording have not been validated. AI telephoto, 12K tiled super-resolution, live stabilization and GPU/NNAPI inference remain unavailable until their real processing paths are integrated and tested.
 
+
+## Live Photo and FPS presentation
+
+- Show a compact **Live Photo** toggle adjacent to the photo capture controls, with a clear active indicator and concise status while the rolling buffer is warming up.
+- The still remains the primary image at the highest supported photo size. The paired motion segment uses a separately selected HD video resolution and the highest validated camera/encoder frame rate for that resolution.
+- Display capture rate and screen refresh as different facts. Do not label a 60 Hz screen as a 60 FPS camera. Example: on a device with 720p30 capture, show **720p · 30 FPS** even if its display refresh is 60 Hz.
+- A mode that trades 1080p for 720p to obtain a higher FPS must communicate the resolution change before capture. Default priority is image quality, not maximum number at any cost.
+- The preview may be paced to the panel refresh rate; the saved clip FPS follows the validated camera stream and encoder.
+- Full Live Photo status requires the pre-shutter and post-shutter motion window. Any post-shutter-only fallback must be explicitly named and must not masquerade as full Live Photo.
+- Microphone/audio capture is off by default and only starts after a user enables it.
+- Do not show fabricated FPS, frame interpolation, or AI enhancement labels for duplicated frames.
+
 ## Post-recording stabilization screen
 
 The video settings entry **Stabilize a recorded video** opens a focused task screen, not a new camera mode:
