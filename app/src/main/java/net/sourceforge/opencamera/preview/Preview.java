@@ -9263,6 +9263,42 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         }
     }
 
+    /**
+     * Attaches a Live Photo encoder surface to the existing Camera2 photo
+     * session. The controller attempts preview + JPEG + encoder together and
+     * restores the normal preview if the camera rejects that combination.
+     * Passing null removes the auxiliary output surface.
+     */
+    public boolean setLivePhotoSurface(android.view.Surface surface) {
+        if (camera_controller == null) {
+            return false;
+        }
+        if (surface != null && (is_video || video_high_speed || isVideoRecording())) {
+            return false;
+        }
+        try {
+            return camera_controller.setLivePhotoSurface(surface);
+        }
+        catch (CameraControllerException | RuntimeException e) {
+            Log.e(TAG, "Unable to configure Live Photo camera output", e);
+            return false;
+        }
+    }
+
+    public void setLivePhotoCaptureCallback(
+            CameraController.LivePhotoCaptureCallback callback) {
+        if (camera_controller != null) {
+            camera_controller.setLivePhotoCaptureCallback(callback);
+        }
+    }
+
+    public long getMinimumLivePhotoSessionFrameDurationNs(int width, int height) {
+        if (camera_controller == null || is_video || video_high_speed) {
+            return 0L;
+        }
+        return camera_controller.getMinimumLivePhotoSessionFrameDurationNs(width, height);
+    }
+
     public boolean isVideoRecording() {
         return video_recorder != null && video_start_time_set;
     }
