@@ -139,9 +139,21 @@ public final class LivePhotoMediaPairWriter {
         }
         String stem = stripExtension(stillName);
         Uri motionUri = storageUtils.createOutputFileSAF(stem + "_MOTION.mp4", "video/mp4");
-        copyFileToUri(context.getContentResolver(), tempVideo, motionUri);
-        storageUtils.broadcastUri(motionUri, false, true, false, false, false);
-        return motionUri.toString();
+        boolean committed = false;
+        try {
+            copyFileToUri(context.getContentResolver(), tempVideo, motionUri);
+            storageUtils.broadcastUri(motionUri, false, true, false, false, false);
+            committed = true;
+            return motionUri.toString();
+        } finally {
+            if (!committed) {
+                try {
+                    context.getContentResolver().delete(motionUri, null, null);
+                } catch (RuntimeException ignored) {
+                    // Keep the primary SAF write failure.
+                }
+            }
+        }
     }
 
     private static String saveBesideMediaStore(Context context,
@@ -151,6 +163,9 @@ public final class LivePhotoMediaPairWriter {
         String[] stillFields = queryStillLocation(resolver, stillUri);
         if (stillFields[0] == null || stillFields[0].trim().isEmpty()) {
             throw new IOException("Unable to identify the saved MediaStore image.");
+        }
+        if (stillFields[1] == null || stillFields[1].trim().isEmpty()) {
+            throw new IOException("Unable to determine the saved image folder for its motion companion.");
         }
         String displayName = stripExtension(stillFields[0]) + "_MOTION.mp4";
         ContentValues values = new ContentValues();
