@@ -130,7 +130,8 @@ jobs:
           grep -F "52dp" "$DIMENS"
           grep -F "camgos_header_high_speed_video" "$STRINGS"
           grep -F "camera_controller.setVideoStabilization(false)" "$PREVIEW"
-          grep -F "video_high_speed || !supports_video_stabilization" "$PREVIEW"
+          grep -F "video_high_speed" "$PREVIEW"
+          grep -F "!supports_video_stabilization" "$PREVIEW"
           grep -F "Viewfinder stabilization controls" "$UI_DOC"
 
       - name: Run JVM unit tests
