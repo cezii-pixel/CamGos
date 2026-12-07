@@ -19,7 +19,6 @@
         <item name="android:navigationBarColor">@color/camgos_canvas</item>
         <item name="android:statusBarColor">@color/camgos_canvas</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <!-- Application theme. -->
