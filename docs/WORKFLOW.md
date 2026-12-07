@@ -114,7 +114,7 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 
 - Implemented: capability report reads Camera2 standard AE FPS ranges, per-video-size output minimum frame duration estimates, high-speed profiles, encoder declarations and device resource data.
 - Implemented: `CaptureFpsSelector` pure-Java preflight policy intersects camera FPS ranges, a configured-stream duration ceiling and an encoder FPS ceiling; panel refresh is returned separately for preview pacing.
-- Tested in CI: unit cases proving that a 60 Hz panel cannot turn 30 FPS camera capture into 60 FPS, that 90 FPS capture is not capped by a 60 Hz panel, and that encoder/stream limits cap the selected mode.
+- Unit tests added: cases proving that a 60 Hz panel cannot turn 30 FPS camera capture into 60 FPS, that 90 FPS capture is not capped by a 60 Hz panel, and that encoder/stream limits cap the selected mode. The expanded suite is awaiting the latest CI run.
 - Not yet integrated: FPS selection is not connected to the active Camera1/Camera2 recording controllers.
 - Not implemented: Live Photo ring buffer, pre-/post-shutter capture, paired still/clip media indexing, Camera1 fallback and Camera2 concurrent still/video session.
 - Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality.
