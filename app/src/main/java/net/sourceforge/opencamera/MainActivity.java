@@ -2651,6 +2651,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                                     R.string.camgos_live_photo_buffer_warming,
                                     android.widget.Toast.LENGTH_SHORT).show();
                         }
+                        updateCamGosLivePhotoUi();
                     });
                 }
 
