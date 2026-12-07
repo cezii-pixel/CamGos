@@ -15,6 +15,7 @@ import android.graphics.Rect;
 import android.location.Location;
 import android.media.MediaRecorder;
 import android.util.Log;
+import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.TextureView;
 
@@ -33,6 +34,12 @@ import androidx.annotation.NonNull;
 public abstract class CameraController {
     private static final String TAG = "CameraController";
     private final int cameraId;
+
+    /** Called when Camera2 reports the actual still-capture sensor timestamp. */
+    public interface LivePhotoCaptureCallback {
+        void onShutterStarted(long sensorTimestampNs);
+    }
+
 
     public static final String SCENE_MODE_DEFAULT = "auto"; // chosen to match Camera.Parameters.SCENE_MODE_AUTO, but we also use compatible values for Camera2 API
     public static final String COLOR_EFFECT_DEFAULT = "none"; // chosen to match Camera.Parameters.EFFECT_NONE, but we also use compatible values for Camera2 API
@@ -636,6 +643,24 @@ public abstract class CameraController {
      * not expose the required per-output stream duration metadata.
      */
     public long getMinimumVideoSessionFrameDurationNs(int videoWidth, int videoHeight) {
+        return 0L;
+    }
+
+    /**
+     * Adds/removes an encoder input Surface from a standard Camera2 photo
+     * preview session. Camera1 and unsupported session types return false.
+     * Implementations must restore the previous preview if configuration fails.
+     */
+    public boolean setLivePhotoSurface(Surface surface) throws CameraControllerException {
+        return false;
+    }
+
+    public void setLivePhotoCaptureCallback(LivePhotoCaptureCallback callback) {
+        // Optional Camera2 callback.
+    }
+
+    /** Minimum frame duration for the preview + live-photo encoder outputs. */
+    public long getMinimumLivePhotoSessionFrameDurationNs(int videoWidth, int videoHeight) {
         return 0L;
     }
 
