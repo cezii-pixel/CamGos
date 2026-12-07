@@ -118,6 +118,20 @@ public final class CaptureFpsSelector {
                 durationUnknown ? 0 : streamCap, durationUnknown);
     }
 
+    /**
+     * Active capture variant. It returns only a range already advertised by
+     * the camera. captureFps is capped by the configured stream duration and
+     * encoder, while cameraRangeMinFps/cameraRangeMaxFps retain the exact
+     * original AE range. No synthetic/clipped AE range is ever requested.
+     */
+    public static Selection selectExactCameraRange(List<FpsRange> cameraRanges,
+                                                    long maxConfiguredStreamMinDurationNs,
+                                                    int encoderMaxSupportedFps,
+                                                    int displayRefreshHz) {
+        return select(cameraRanges, maxConfiguredStreamMinDurationNs,
+                encoderMaxSupportedFps, displayRefreshHz);
+    }
+
     /** Defensive immutable copy for callers that build capability snapshots. */
     public static List<FpsRange> immutableCopy(List<FpsRange> ranges) {
         if (ranges == null || ranges.isEmpty()) {
