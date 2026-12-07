@@ -111,8 +111,8 @@
 
     <ImageButton
         android:id="@+id/switch_camera"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
+        android:layout_width="@dimen/onscreen_button_size"
+        android:layout_height="@dimen/onscreen_button_size"
         android:padding="10dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/switch_to_front_camera"
