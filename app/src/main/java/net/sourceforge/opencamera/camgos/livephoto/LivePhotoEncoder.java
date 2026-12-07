@@ -24,6 +24,9 @@ import java.nio.ByteBuffer;
  */
 public final class LivePhotoEncoder implements AutoCloseable {
     public interface Listener {
+        /** Called on the main thread once the pre-shutter window is accepted. */
+        void onCaptureStarted();
+
         /** Called on the main thread after a complete motion window is available. */
         void onCaptureCompleted(LivePhotoSampleBuffer.CaptureSession capture,
                                 MediaFormat encoderOutputFormat);
@@ -127,8 +130,11 @@ public final class LivePhotoEncoder implements AutoCloseable {
                 preShutterDurationUs,
                 postShutterDurationUs);
         if (capture == null) {
+            mainHandler.post(() -> listener.onCaptureError(
+                    "The Live Photo pre-shutter buffer is not ready."));
             return false;
         }
+        mainHandler.post(listener::onCaptureStarted);
 
         if (capture.isComplete()) {
             LivePhotoSampleBuffer.CaptureSession completed =
