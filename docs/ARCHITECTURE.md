@@ -79,6 +79,12 @@ For each video resolution, build one candidate from the camera's advertised AE F
 5. If Camera2 cannot configure preview + encoder + still outputs together, use an explicitly labeled fallback or mark full Live Photo unsupported. Do not rely on constrained high-speed sessions unless their stream combination and still capture are verified.
 6. On legacy Camera1, pre-shutter buffering is a separate validation path. A post-shutter-only fallback must be labeled as such.
 
+#### Implemented buffer foundation
+
+`LivePhotoSampleBuffer` is the first isolated part of this pipeline. It accepts already-encoded access units, requires a key frame at the head of the rolling window, enforces monotonic presentation timestamps, and trims old samples only when a later key frame is available. It creates one pre-/post-shutter capture window at a time, shares immutable sample payloads with the capture snapshot, enforces one combined byte budget, and exposes completion/failure/abort state.
+
+This class is deliberately not a camera feature on its own. No Camera2 output surface feeds it yet; it does not own a MediaCodec encoder, MediaMuxer, still capture, MediaStore pairing, audio track, or UI toggle. The seven JVM tests use synthetic encoded sample payloads and validate the buffer contract only.
+
 ### FrameSource / FrameSink
 Use timestamped frames, explicit pixel format, dimensions, row stride, and ownership/lifetime contract. Do not let frame buffers escape their valid lifetime.
 
