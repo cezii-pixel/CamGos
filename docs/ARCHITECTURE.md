@@ -87,7 +87,9 @@ This class is deliberately not a camera feature on its own. No Camera2 output su
 
 `LivePhotoEncoder` now configures an H.264 surface-input encoder and forwards encoded access units into the bounded buffer. It marks the still shutter with Camera2's sensor timestamp and delivers completed capture windows on the main thread. `LivePhotoVideoMuxer` writes a completed window into an MP4 sidecar with rebased monotonic timestamps, orientation hint, a same-directory temporary file, cancellation checks and no-overwrite commit semantics.
 
-These components are not yet attached to a Camera2 capture session or gallery save flow. They do not make Live Photo available in the viewfinder by themselves.
+`CameraController2` now exposes a guarded surface attachment path. It configures preview + JPEG still + MediaCodec surface in one normal photo capture session, adds the encoder surface to the repeating request, and reports the sensor timestamp for standard still captures. The surface is rejected for Camera1, Camera2 extensions, constrained high-speed, RAW and burst states. If the camera rejects the three-output combination, the controller attempts to reconstruct the ordinary preview session.
+
+The encoder and surface bridge remain library components only. No user-facing toggle owns their lifecycle yet, and no saved JPEG/MP4 pair is published to the gallery. Real camera session compatibility remains device-dependent and unverified.
 
 ### FrameSource / FrameSink
 Use timestamped frames, explicit pixel format, dimensions, row stride, and ownership/lifetime contract. Do not let frame buffers escape their valid lifetime.
