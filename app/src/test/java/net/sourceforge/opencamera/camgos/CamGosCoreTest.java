@@ -450,9 +450,23 @@ public class CamGosCoreTest {
     }
 
     @Test
-    public void exactFpsSelectionRetainsOriginalAdvertisedRangeWhenStreamCapsRate() {
+    public void exactFpsSelectionRejectsAdvertisedAeRangeWiderThanStreamLimit() {
         List<CaptureFpsSelector.FpsRange> camera =
                 java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(15, 60));
+
+        CaptureFpsSelector.Selection result =
+                CaptureFpsSelector.selectExactCameraRange(
+                        camera, 33_333_333L, 60, 60);
+
+        assertNull(result);
+    }
+
+    @Test
+    public void exactFpsSelectionChoosesASeparateAdvertisedRangeThatFitsStreamLimit() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(
+                        new CaptureFpsSelector.FpsRange(15, 60),
+                        new CaptureFpsSelector.FpsRange(15, 30));
 
         CaptureFpsSelector.Selection result =
                 CaptureFpsSelector.selectExactCameraRange(
@@ -461,7 +475,19 @@ public class CamGosCoreTest {
         assertNotNull(result);
         assertEquals(30, result.captureFps);
         assertEquals(15, result.cameraRangeMinFps);
-        assertEquals(60, result.cameraRangeMaxFps);
+        assertEquals(30, result.cameraRangeMaxFps);
+    }
+
+    @Test
+    public void exactFpsSelectionRejectsAeRangeWiderThanEncoderLimit() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(15, 60));
+
+        CaptureFpsSelector.Selection result =
+                CaptureFpsSelector.selectExactCameraRange(
+                        camera, 16_666_666L, 30, 60);
+
+        assertNull(result);
     }
 
     @Test
