@@ -109,6 +109,30 @@ jobs:
           grep -F "adaptiveBudgetPausesAtSevereThermalStatus" "$TESTS"
           grep -F "gpuAndNeuralApiAloneDoNotClaimAiTelephotoExists" "$TESTS"
 
+      - name: Verify viewfinder HUD and stabilization controls
+        run: |
+          CAMERA="app/src/main/java/net/sourceforge/opencamera/MainActivity.java"
+          PREVIEW="app/src/main/java/net/sourceforge/opencamera/preview/Preview.java"
+          LAYOUT="app/src/main/res/layout/activity_main.xml"
+          DIMENS="app/src/main/res/values/dimens.xml"
+          STRINGS="app/src/main/res/values/strings.xml"
+          UI_DOC="docs/UI_SYSTEM.md"
+          test -f "$CAMERA"
+          test -f "$PREVIEW"
+          test -f "$LAYOUT"
+          test -f "app/src/main/res/drawable/camgos_viewfinder_top_scrim.xml"
+          test -f "app/src/main/res/drawable/camgos_viewfinder_bottom_scrim.xml"
+          grep -F "clickedCamGosStabilizer" "$CAMERA"
+          grep -F "setOnLongClickListener" "$CAMERA"
+          grep -F "camgos_eis_long_press_hint" "$CAMERA"
+          grep -F "camgos_viewfinder_mode" "$LAYOUT"
+          grep -F "camgos_viewfinder_top_scrim" "$LAYOUT"
+          grep -F "52dp" "$DIMENS"
+          grep -F "camgos_header_high_speed_video" "$STRINGS"
+          grep -F "camera_controller.setVideoStabilization(false)" "$PREVIEW"
+          grep -F "video_high_speed || !supports_video_stabilization" "$PREVIEW"
+          grep -F "Viewfinder stabilization controls" "$UI_DOC"
+
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
