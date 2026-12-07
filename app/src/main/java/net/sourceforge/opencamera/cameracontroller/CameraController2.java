@@ -47,6 +47,7 @@ import android.hardware.camera2.params.StreamConfigurationMap;
 import android.hardware.camera2.params.TonemapCurve;
 import android.location.Location;
 import android.media.AudioManager;
+import android.media.MediaCodec;
 
 import androidx.annotation.IntRange;
 import android.media.Image;
@@ -274,6 +275,8 @@ public class CameraController2 extends CameraController {
     private Handler handler;
     private Executor executor;
     private Surface video_recorder_surface;
+    private Surface live_photo_surface;
+    private LivePhotoCaptureCallback live_photo_capture_callback;
 
     private int preview_width;
     private int preview_height;
@@ -4557,6 +4560,104 @@ public class CameraController2 extends CameraController {
     }
 
     @Override
+    public long getMinimumLivePhotoSessionFrameDurationNs(int videoWidth, int videoHeight) {
+        if (characteristics == null || preview_width <= 0 || preview_height <= 0
+                || picture_width <= 0 || picture_height <= 0
+                || videoWidth <= 0 || videoHeight <= 0
+                || want_video_high_speed || sessionType == SessionType.SESSIONTYPE_EXTENSION
+                || imageReaderRaw != null) {
+            return 0L;
+        }
+        try {
+            StreamConfigurationMap map = characteristics.get(
+                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            if (map == null || !map.isOutputSupportedFor(MediaCodec.class)) {
+                return 0L;
+            }
+
+            android.util.Size previewSize = new android.util.Size(preview_width, preview_height);
+            android.util.Size videoSize = new android.util.Size(videoWidth, videoHeight);
+            android.util.Size stillSize = new android.util.Size(picture_width, picture_height);
+            long previewDurationNs = texture != null
+                    ? map.getOutputMinFrameDuration(SurfaceTexture.class, previewSize)
+                    : map.getOutputMinFrameDuration(SurfaceHolder.class, previewSize);
+            long encoderDurationNs =
+                    map.getOutputMinFrameDuration(MediaCodec.class, videoSize);
+            long stillDurationNs =
+                    map.getOutputMinFrameDuration(ImageReader.class, stillSize);
+            if (previewDurationNs <= 0L || encoderDurationNs <= 0L || stillDurationNs <= 0L) {
+                return 0L;
+            }
+            return Math.max(previewDurationNs,
+                    Math.max(encoderDurationNs, stillDurationNs));
+        } catch (RuntimeException e) {
+            if (MyDebug.LOG) {
+                Log.w(TAG, "Unable to read Live Photo output stream durations", e);
+            }
+            return 0L;
+        }
+    }
+
+    @Override
+    public void setLivePhotoCaptureCallback(LivePhotoCaptureCallback callback) {
+        live_photo_capture_callback = callback;
+    }
+
+    /**
+     * Adds an encoder surface to a standard still-photo preview session.
+     * Configuration is attempted as one preview + JPEG + MediaCodec session.
+     * If the camera rejects it, CamGo restores the original preview session.
+     */
+    @Override
+    public boolean setLivePhotoSurface(Surface surface) throws CameraControllerException {
+        if (surface == live_photo_surface) {
+            return true;
+        }
+        if (camera == null || previewBuilder == null || !hasCaptureSession()
+                || previewIsVideoMode || want_video_high_speed
+                || sessionType == SessionType.SESSIONTYPE_EXTENSION
+                || burst_type != BurstType.BURSTTYPE_NONE
+                || imageReaderRaw != null
+                || (surface != null && !surface.isValid())) {
+            return false;
+        }
+
+        Surface previousSurface = live_photo_surface;
+        try {
+            if (previousSurface != null) {
+                previewBuilder.removeTarget(previousSurface);
+            }
+            live_photo_surface = surface;
+            createCaptureSession(true, null, null, null, false);
+            return hasCaptureSession();
+        } catch (CameraControllerException | RuntimeException configurationError) {
+            if (MyDebug.LOG) {
+                Log.w(TAG, "Live Photo stream combination was rejected; restoring normal preview",
+                        configurationError);
+            }
+            try {
+                if (surface != null && previewBuilder != null) {
+                    try {
+                        previewBuilder.removeTarget(surface);
+                    } catch (RuntimeException ignored) {
+                        // Target may not have been added if configuration failed early.
+                    }
+                }
+                live_photo_surface = previousSurface;
+                if (previousSurface != null && previewBuilder != null) {
+                    previewBuilder.addTarget(previousSurface);
+                }
+                createCaptureSession(true, null, null, null, false);
+            } catch (CameraControllerException | RuntimeException restoreError) {
+                Log.e(TAG, "Unable to restore the Camera2 preview after Live Photo rejection",
+                        restoreError);
+                throw new CameraControllerException();
+            }
+            return false;
+        }
+    }
+
+    @Override
     public void setFocusValue(String focus_value) {
         if( MyDebug.LOG )
             Log.d(TAG, "setFocusValue: " + focus_value);
@@ -5509,6 +5610,10 @@ public class CameraController2 extends CameraController {
                         captureSession = session;
                         extensionSession = eSession;
                         previewBuilder.addTarget(surface_texture);
+                        if (live_photo_surface != null && video_recorder == null
+                                && !want_video_high_speed) {
+                            previewBuilder.addTarget(live_photo_surface);
+                        }
                         if( video_recorder != null ) {
                             if( MyDebug.LOG ) {
                                 Log.d(TAG, "add video recorder surface to previewBuilder: " + video_recorder_surface);
@@ -5629,6 +5734,11 @@ public class CameraController2 extends CameraController {
                     // future proofing - at the time of writing want_video_high_speed is only set when recording video,
                     // but if ever this is changed, can only support the preview_surface as a target
                     surfaces = Collections.singletonList(preview_surface);
+                }
+                else if (live_photo_surface != null && imageReaderRaw == null
+                        && sessionType == SessionType.SESSIONTYPE_NORMAL) {
+                    surfaces = Arrays.asList(
+                            preview_surface, imageReader.getSurface(), live_photo_surface);
                 }
                 else if( imageReaderRaw != null ) {
                     surfaces = Arrays.asList(preview_surface, imageReader.getSurface(), imageReaderRaw.getSurface());
@@ -7965,6 +8075,11 @@ public class CameraController2 extends CameraController {
 
         @Override
         public void onCaptureStarted(@NonNull CameraCaptureSession session, @NonNull CaptureRequest request, long timestamp, long frameNumber) {
+            if (getRequestTagType(request) == RequestTagType.CAPTURE
+                    && live_photo_surface != null
+                    && live_photo_capture_callback != null) {
+                live_photo_capture_callback.onShutterStarted(timestamp);
+            }
             if( MyDebug.LOG ) {
                 if( getRequestTagType(request) == RequestTagType.CAPTURE ) {
                     Log.d(TAG, "onCaptureStarted: capture");
