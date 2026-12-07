@@ -102,7 +102,7 @@ QHD/120 FPS is available natively only where the sensor/ISP, camera stream confi
 ### Phase 3C: Active Camera2 FPS selection
 
 - The standard Camera2 Video path now checks the configured preview and MediaRecorder output durations together with exact H.264 encoder size/rate support.
-- Use the camera's original advertised AE FPS range. Apply the chosen effective capture cadence without synthesizing an unadvertised range.
+- Use only a complete camera-advertised AE range whose maximum fits the configured stream and encoder limits. Reject a wider range rather than synthesizing a clipped AE range. Camera AE may still choose a lower actual cadence within the range in response to exposure conditions.
 - Keep Camera1, unknown metadata, extensions, explicit manual FPS, timelapse/slow motion, and constrained high-speed modes on their separate existing paths.
 - Display the current video resolution and profile FPS in the viewfinder. Do not use panel refresh as a capture-rate source.
 
@@ -184,14 +184,14 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Tracking workload bounded to a device-selected maximum working frame (320×240, 480×360, or 640×480) and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
-- CI run #22 passed the JVM unit-test task, assembled the current CamGo debug APK, and verified package ID, launcher label, and development version with Android build tools.
+- CI run #23 passed the JVM unit-test task, assembled the current CamGo debug APK, and verified package ID, launcher label, and development version with Android build tools.
 - Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
 - Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
 - SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
 - Encoder selection validates both frame dimensions and source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
 - `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, normal AE FPS ranges, per-video-size minimum frame durations, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
-- `CaptureFpsSelector` is wired to standard Camera2 H.264 video profiles when exact preview/recorder stream durations and encoder size/rate metadata are available. The matching advertised AE range and selected target cadence are sent to the Camera2 preview request. This has passed source/CI validation only; no physical camera cadence has been verified.
+- `CaptureFpsSelector` is wired to standard Camera2 H.264 video profiles when exact preview/recorder stream durations and encoder size/rate metadata are available. It only sends a full AE range that fits the two ceilings. This has passed source/CI validation only; no physical camera cadence has been verified.
 - Settings > Video > Device capabilities opens an on-device report. QHD/120 is presented only as a camera + H.264 encoder preflight candidate; it is not marked Native until a real constrained high-speed session and sustained recording pass.
 - `AdaptiveProcessingBudget` samples available RAM, app memory class, low-RAM status and thermal state before offline stabilization. It selects a 320×240, 480×360 or 640×480 tracking ceiling, permits one queued heavy task per workflow, and blocks when memory or thermal status is unsafe.
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
