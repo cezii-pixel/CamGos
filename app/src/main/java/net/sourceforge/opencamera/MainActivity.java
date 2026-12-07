@@ -3,6 +3,9 @@ package net.sourceforge.opencamera;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager2;
+import net.sourceforge.opencamera.cameracontroller.CameraController2;
+import net.sourceforge.opencamera.camgos.livephoto.LivePhotoEncoder;
+import net.sourceforge.opencamera.camgos.livephoto.LivePhotoSampleBuffer;
 import net.sourceforge.opencamera.preview.Preview;
 import net.sourceforge.opencamera.preview.VideoProfile;
 import net.sourceforge.opencamera.remotecontrol.BluetoothRemoteControl;
@@ -19,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +48,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.display.DisplayManager;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -145,6 +150,13 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private ValueAnimator gallery_save_anim;
     private boolean last_continuous_fast_burst; // whether the last photo operation was a continuous_fast_burst
     private Future<?> update_gallery_future;
+
+    private LivePhotoSampleBuffer.CaptureSession pendingLivePhotoMotion;
+    private MediaFormat pendingLivePhotoEncoderFormat;
+    private File pendingLivePhotoStillFile;
+    private Uri pendingLivePhotoStillUri;
+    private Date pendingLivePhotoStillDate;
+    private boolean livePhotoPairWriting;
 
     private TextToSpeech textToSpeech;
     private boolean textToSpeechSuccess;
@@ -1855,6 +1867,15 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     public void clickedTakePhoto(View view) {
         if( MyDebug.LOG )
             Log.d(TAG, "clickedTakePhoto");
+        if (preview != null && preview.isCamGosLivePhotoEnabled()
+                && (preview.isCamGosLivePhotoBusy() || livePhotoPairWriting
+                || pendingLivePhotoMotion != null
+                || pendingLivePhotoStillFile != null || pendingLivePhotoStillUri != null)) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_live_photo_buffer_warming,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         this.takePicture(false);
     }
 
@@ -2555,6 +2576,200 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                     mainUI.layoutUI();
                 }
             });
+        }
+        updateCamGosLivePhotoUi();
+    }
+
+    /** Toggles the single-camera Camera2 Live Photo pipeline. */
+    public void clickedCamGosLivePhoto(View view) {
+        if (preview == null) {
+            return;
+        }
+        if (preview.isCamGosLivePhotoEnabled()) {
+            if (preview.isCamGosLivePhotoBusy() || livePhotoPairWriting
+                    || pendingLivePhotoMotion != null
+                    || pendingLivePhotoStillFile != null || pendingLivePhotoStillUri != null) {
+                android.widget.Toast.makeText(this,
+                        R.string.camgos_live_photo_buffer_warming,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!preview.stopCamGosLivePhoto(false)) {
+                android.widget.Toast.makeText(this,
+                        R.string.camgos_live_photo_unavailable,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            clearPendingLivePhotoPair();
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_live_photo_disabled,
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            clearPendingLivePhotoPair();
+            boolean started = preview.startCamGosLivePhoto(new LivePhotoEncoder.Listener() {
+                @Override
+                public void onCaptureCompleted(LivePhotoSampleBuffer.CaptureSession capture,
+                                               MediaFormat encoderOutputFormat) {
+                    runOnUiThread(() -> {
+                        pendingLivePhotoMotion = capture;
+                        pendingLivePhotoEncoderFormat = encoderOutputFormat;
+                        maybeWritePendingLivePhotoPair();
+                    });
+                }
+
+                @Override
+                public void onCaptureError(String reason) {
+                    runOnUiThread(() -> {
+                        clearPendingLivePhotoPair();
+                        if (preview != null && preview.isCamGosLivePhotoEnabled()) {
+                            android.widget.Toast.makeText(MainActivity.this,
+                                    R.string.camgos_live_photo_buffer_warming,
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+
+                @Override
+                public void onEncoderError(String message, Throwable error) {
+                    runOnUiThread(() -> {
+                        Log.e(TAG, message, error);
+                        clearPendingLivePhotoPair();
+                        if (preview != null) {
+                            preview.stopCamGosLivePhoto(false);
+                        }
+                        updateCamGosLivePhotoUi();
+                        android.widget.Toast.makeText(MainActivity.this,
+                                R.string.camgos_live_photo_unavailable,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    });
+                }
+            });
+            if (!started) {
+                android.widget.Toast.makeText(this,
+                        R.string.camgos_live_photo_unavailable,
+                        android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(this,
+                        R.string.camgos_live_photo_enabled,
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        }
+        updateCamGosLivePhotoUi();
+    }
+
+    /** Called after ImageSaver has committed the still photo to its final location. */
+    public void onCamGosLivePhotoStillSaved(File stillFile, Uri stillUri, Date captureDate) {
+        runOnUiThread(() -> {
+            if (preview == null || !preview.isCamGosLivePhotoEnabled()) {
+                return;
+            }
+            pendingLivePhotoStillFile = stillFile;
+            pendingLivePhotoStillUri = stillUri;
+            pendingLivePhotoStillDate = captureDate;
+            maybeWritePendingLivePhotoPair();
+        });
+    }
+
+    private void maybeWritePendingLivePhotoPair() {
+        if (livePhotoPairWriting || pendingLivePhotoMotion == null
+                || pendingLivePhotoEncoderFormat == null
+                || (pendingLivePhotoStillFile == null && pendingLivePhotoStillUri == null)
+                || pendingLivePhotoStillDate == null) {
+            return;
+        }
+
+        final LivePhotoSampleBuffer.CaptureSession capture = pendingLivePhotoMotion;
+        final MediaFormat format = pendingLivePhotoEncoderFormat;
+        final File stillFile = pendingLivePhotoStillFile;
+        final Uri stillUri = pendingLivePhotoStillUri;
+        final Date stillDate = pendingLivePhotoStillDate;
+        final int orientation = getLivePhotoOrientationDegrees();
+
+        clearPendingLivePhotoPair();
+        livePhotoPairWriting = true;
+        updateCamGosLivePhotoUi();
+
+        new Thread(() -> {
+            String companion = null;
+            IOException failure = null;
+            try {
+                companion = LivePhotoMediaPairWriter.write(
+                        MainActivity.this, getStorageUtils(), stillFile, stillUri,
+                        stillDate, capture, format, orientation);
+            } catch (IOException e) {
+                failure = e;
+            } catch (RuntimeException e) {
+                failure = new IOException("Unexpected Live Photo media-pair failure.", e);
+            }
+            final String savedCompanion = companion;
+            final IOException savedFailure = failure;
+            runOnUiThread(() -> {
+                livePhotoPairWriting = false;
+                if (savedFailure != null || savedCompanion == null) {
+                    Log.e(TAG, "Unable to save Live Photo companion", savedFailure);
+                    android.widget.Toast.makeText(MainActivity.this,
+                            R.string.camgos_live_photo_save_failed,
+                            android.widget.Toast.LENGTH_LONG).show();
+                } else {
+                    android.widget.Toast.makeText(MainActivity.this,
+                            R.string.camgos_live_photo_saved,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                updateCamGosLivePhotoUi();
+            });
+        }, "CamGos-LivePhotoPairWriter").start();
+    }
+
+    private int getLivePhotoOrientationDegrees() {
+        if (preview == null || preview.getCameraController() == null) {
+            return 0;
+        }
+        int deviceDegrees = ((preview.getUIRotation() % 360) + 360) % 360;
+        int sensorDegrees = preview.getCameraController().getCameraOrientation();
+        boolean frontFacing = preview.getCameraController().getFacing()
+                == CameraController.Facing.FACING_FRONT;
+        if (frontFacing) {
+            return (sensorDegrees + deviceDegrees) % 360;
+        }
+        return (sensorDegrees - deviceDegrees + 360) % 360;
+    }
+
+    private void clearPendingLivePhotoPair() {
+        pendingLivePhotoMotion = null;
+        pendingLivePhotoEncoderFormat = null;
+        pendingLivePhotoStillFile = null;
+        pendingLivePhotoStillUri = null;
+        pendingLivePhotoStillDate = null;
+    }
+
+    /** Shows Live Photo only when the active camera backend can attach the third stream. */
+    public void updateCamGosLivePhotoUi() {
+        ImageButton control = findViewById(R.id.camgos_live_photo);
+        if (control == null) {
+            return;
+        }
+        CameraController controller = preview != null ? preview.getCameraController() : null;
+        boolean available = preview != null && !preview.isVideo()
+                && controller instanceof CameraController2
+                && !controller.isCameraExtension();
+        boolean enabled = available && preview.isCamGosLivePhotoEnabled();
+        control.setVisibility(available ? View.VISIBLE : View.GONE);
+        control.setEnabled(available && !livePhotoPairWriting);
+        control.setAlpha(livePhotoPairWriting ? 0.55f : 1.0f);
+        control.setImageResource(R.drawable.ic_camgos_live_photo);
+        control.setBackgroundResource(enabled
+                ? R.drawable.camgos_control_surface_active
+                : R.drawable.camgos_control_surface);
+        control.setColorFilter(getResources().getColor(
+                enabled ? R.color.camgos_stabilizer_active : R.color.camgos_text_primary));
+        control.setContentDescription(getString(enabled
+                ? R.string.camgos_live_photo_accessibility_on
+                : R.string.camgos_live_photo_accessibility_off));
+        TextView modeStatus = findViewById(R.id.camgos_viewfinder_mode);
+        if (modeStatus != null && preview != null && !preview.isVideo()) {
+            modeStatus.setText(enabled
+                    ? R.string.camgos_header_live_photo_on
+                    : R.string.camgos_header_photo_mode);
         }
     }
 
@@ -5487,6 +5702,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         mainUI.setTakePhotoIcon();
         mainUI.setSwitchCameraContentDescription();
+        updateCamGosStabilizerUi();
+        updateCamGosLivePhotoUi();
         if( MyDebug.LOG )
             Log.d(TAG, "cameraSetup: time after setting take photo icon: " + (System.currentTimeMillis() - debug_time));
 
