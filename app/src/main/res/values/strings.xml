@@ -1116,4 +1116,14 @@
             <li>Various other improvements and bug fixes.\n</li>
         </ul>
     </string>
+
+    <string name="camgos_eis_accessibility_on">Video stabilization is on. Tap to turn it off.</string>
+    <string name="camgos_eis_accessibility_off">Video stabilization is off. Tap to turn it on.</string>
+    <string name="camgos_eis_accessibility_unavailable">Camera stabilization is unavailable. Tap to stabilize an existing video.</string>
+    <string name="camgos_eis_locked_during_recording">Stabilization settings cannot be changed while recording. Stop recording first.</string>
+    <string name="camgos_eis_hardware_unavailable">This camera does not report live video stabilization. Opening the offline stabilizer.</string>
+    <string name="camgos_eis_apply_failed">The camera could not apply the requested stabilization mode.</string>
+    <string name="camgos_eis_enabled">Video stabilization requested.</string>
+    <string name="camgos_eis_disabled">Video stabilization turned off.</string>
+    <color name="camgos_stabilizer_active">#A9C5B4</color>
 </resources>
