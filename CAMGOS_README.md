@@ -50,12 +50,12 @@ The offline processor retains consecutive frames for optical-flow tracking, chec
 ## Remaining work
 
 - Real-video codec, audio-sync, and stabilization-quality tests on physical devices.
-- Live stabilization integration for Camera1/Camera2 preview and recording.
+- Real-time software optical-flow stabilization for Camera1/Camera2 preview and recording. Hardware/ISP EIS is already exposed in the viewfinder where the camera reports support.
 - Actual constrained high-speed capture-session validation for QHD/120.
 - AI telephoto model, burst alignment/fusion, and tiled super-resolution runtime.
-- Full viewfinder redesign and additional camera-control integration.
+- Continue the complete viewfinder and capture-panel redesign; the current right-rail/HUD/graphite pass still retains several Open Camera layout and interaction structures.
 - Full adaptive scheduler, including thermal monitoring while a job is running, cross-screen/process job serialization, resumable jobs and measured GPU/NNAPI execution.
-- Live Photo: a bounded encoded-sample buffer foundation now handles keyframe-aligned pre-roll, bounded post-roll, GOP-safe trimming and memory/timestamp failures. The camera encoder, Camera2 concurrent preview/video/still session, muxer, paired gallery save, UI toggle and Camera1 fallback are not yet integrated. See [the capture workflow](docs/WORKFLOW.md).
+- Live Photo: the Camera2 path now includes a bounded encoded-sample buffer, H.264 surface encoder, guarded preview+JPEG+encoder session, realtime shutter alignment, viewfinder toggle/state, still-save callback and a separate `_MOTION.mp4` sidecar. It is not yet a single logical gallery item, has no Camera1 fallback or audio, and has not been physically validated. See [the capture workflow](docs/WORKFLOW.md).
 - API 23 legacy-device, low-memory, thermal, and storage-pressure validation.
 - Release signing, privacy/security review, and GPL corresponding-source packaging.
 
