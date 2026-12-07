@@ -189,6 +189,10 @@ public final class LivePhotoSampleBuffer {
         return rollingSamples.size();
     }
 
+    public synchronized boolean isCaptureInProgress() {
+        return activeCapture != null;
+    }
+
     public synchronized long getBufferedBytes() {
         return rollingBytes;
     }
