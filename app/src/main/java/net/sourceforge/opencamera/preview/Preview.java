@@ -9459,6 +9459,11 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 && camgos_live_photo_encoder.isCaptureInProgress();
     }
 
+    public boolean isCamGosLivePhotoReady() {
+        return camgos_live_photo_encoder != null
+                && camgos_live_photo_encoder.isReadyForCapture();
+    }
+
     public int getCamGosLivePhotoCaptureFps() {
         return camgos_live_photo_capture_fps;
     }
