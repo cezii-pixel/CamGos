@@ -2,6 +2,7 @@
 package net.sourceforge.opencamera.camgos;
 
 import net.sourceforge.opencamera.camgos.capability.AdaptiveProcessingBudget;
+import net.sourceforge.opencamera.camgos.capability.CaptureFpsSelector;
 import net.sourceforge.opencamera.camgos.capability.FeatureExecutionPlanner;
 import net.sourceforge.opencamera.camgos.imaging.MotionSmoothingFilter;
 import net.sourceforge.opencamera.camgos.imaging.Nv21FrameWarper;
@@ -361,4 +362,90 @@ public class CamGosCoreTest {
 
         assertEquals(FeatureExecutionPlanner.Mode.DEFERRED, decision.mode);
     }
+
+    @Test
+    public void sixtyHertzDisplayCannotUpgradeThirtyFpsCameraToSixty() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(30, 30));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 33_333_333L, 60, 60);
+
+        assertNotNull(result);
+        assertEquals(30, result.captureFps);
+        assertEquals(30, result.previewUpdateCapFps);
+        assertEquals(60, result.displayRefreshHz);
+    }
+
+    @Test
+    public void cameraAndEncoderSixtyFpsCanUseSixtyHertzPreview() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(
+                        new CaptureFpsSelector.FpsRange(30, 30),
+                        new CaptureFpsSelector.FpsRange(60, 60));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 16_666_666L, 60, 60);
+
+        assertNotNull(result);
+        assertEquals(60, result.captureFps);
+        assertEquals(60, result.previewUpdateCapFps);
+        assertTrue(result.fixedCameraRate);
+    }
+
+    @Test
+    public void cameraCaptureCanExceedPanelRefreshWithoutBeingCapped() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(90, 90));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 11_111_111L, 120, 60);
+
+        assertNotNull(result);
+        assertEquals(90, result.captureFps);
+        assertEquals(60, result.previewUpdateCapFps);
+    }
+
+    @Test
+    public void outputStreamDurationAndEncoderBothCapSelectedCameraRate() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(30, 30),
+                        new CaptureFpsSelector.FpsRange(60, 60),
+                        new CaptureFpsSelector.FpsRange(120, 120));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 16_666_666L, 60, 90);
+
+        assertNotNull(result);
+        assertEquals(60, result.captureFps);
+        assertEquals(60, result.streamDurationCapFps);
+        assertEquals(60, result.previewUpdateCapFps);
+    }
+
+    @Test
+    public void selectorRequiresRuntimeValidationWhenStreamDurationIsUnknown() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(30, 60));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 0L, 60, 120);
+
+        assertNotNull(result);
+        assertEquals(60, result.captureFps);
+        assertTrue(result.streamDurationWasUnknown);
+        assertTrue(result.requiresCaptureSessionValidation);
+        assertEquals(60, result.previewUpdateCapFps);
+    }
+
+    @Test
+    public void selectorRejectsCameraModesBeyondEncoderLimit() {
+        List<CaptureFpsSelector.FpsRange> camera =
+                java.util.Arrays.asList(new CaptureFpsSelector.FpsRange(90, 120));
+
+        CaptureFpsSelector.Selection result = CaptureFpsSelector.select(
+                camera, 8_333_333L, 60, 120);
+
+        assertNull(result);
+    }
+
 }
