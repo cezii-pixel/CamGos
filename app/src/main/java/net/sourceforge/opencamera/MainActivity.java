@@ -2617,8 +2617,16 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             clearPendingLivePhotoPair();
             boolean started = preview.startCamGosLivePhoto(new LivePhotoEncoder.Listener() {
                 @Override
+                public void onBufferReady() {
+                    runOnUiThread(() -> updateCamGosLivePhotoUi());
+                }
+
+                @Override
                 public void onCaptureStarted() {
-                    runOnUiThread(() -> livePhotoShutterAccepted = true);
+                    runOnUiThread(() -> {
+                        livePhotoShutterAccepted = true;
+                        updateCamGosLivePhotoUi();
+                    });
                 }
 
                 @Override
@@ -2629,6 +2637,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                         pendingLivePhotoMotion = capture;
                         pendingLivePhotoEncoderFormat = encoderOutputFormat;
                         maybeWritePendingLivePhotoPair();
+                        updateCamGosLivePhotoUi();
                     });
                 }
 
@@ -2771,6 +2780,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 && controller instanceof CameraController2
                 && !controller.isCameraExtension();
         boolean enabled = available && preview.isCamGosLivePhotoEnabled();
+        boolean ready = enabled && preview.isCamGosLivePhotoReady();
         control.setVisibility(available ? View.VISIBLE : View.GONE);
         control.setEnabled(available && !livePhotoPairWriting);
         control.setAlpha(livePhotoPairWriting ? 0.55f : 1.0f);
@@ -2781,12 +2791,14 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         control.setColorFilter(getResources().getColor(
                 enabled ? R.color.camgos_stabilizer_active : R.color.camgos_text_primary));
         control.setContentDescription(getString(enabled
-                ? R.string.camgos_live_photo_accessibility_on
+                ? (ready ? R.string.camgos_live_photo_accessibility_on
+                        : R.string.camgos_live_photo_accessibility_warming)
                 : R.string.camgos_live_photo_accessibility_off));
         TextView modeStatus = findViewById(R.id.camgos_viewfinder_mode);
         if (modeStatus != null && preview != null && !preview.isVideo()) {
             modeStatus.setText(enabled
-                    ? R.string.camgos_header_live_photo_on
+                    ? (ready ? R.string.camgos_header_live_photo_on
+                            : R.string.camgos_header_live_photo_warming)
                     : R.string.camgos_header_photo_mode);
         }
     }
