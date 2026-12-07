@@ -114,6 +114,7 @@ public final class CameraCapabilityReportActivity extends Activity {
                         String.format(java.util.Locale.US, "%.1f×", camera.maxDigitalZoom));
                 addValue(root, "Focal lengths", camera.focalLengths);
                 addValue(root, "Video output sizes", joinVideoSizes(camera.videoSizes));
+                addValue(root, "Standard AE FPS ranges", joinStandardFpsRanges(camera.standardFpsRanges));
                 addValue(root, "High-speed profiles", joinHighSpeedProfiles(camera.highSpeedProfiles));
                 addValue(root, "QHD/120 camera preflight",
                         camera.qhd120CameraPreflight
@@ -234,7 +235,12 @@ public final class CameraCapabilityReportActivity extends Activity {
         int count = Math.min(8, sizes.size());
         for (int i = 0; i < count; i++) {
             if (i > 0) result.append(", ");
-            result.append(sizes.get(i));
+            CameraCapabilityRegistry.VideoSize size = sizes.get(i);
+            result.append(size);
+            if (size.getEstimatedMaximumFps() > 0) {
+                result.append(" (stream estimate ≤ ")
+                        .append(size.getEstimatedMaximumFps()).append(" FPS)");
+            }
         }
         if (sizes.size() > count) {
             result.append(", +").append(sizes.size() - count);
@@ -243,6 +249,19 @@ public final class CameraCapabilityReportActivity extends Activity {
     }
 
 
+
+    private String joinStandardFpsRanges(
+            List<CameraCapabilityRegistry.VideoFpsRange> ranges) {
+        if (ranges == null || ranges.isEmpty()) {
+            return "No standard AE FPS ranges reported";
+        }
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < ranges.size(); i++) {
+            if (i > 0) result.append(", ");
+            result.append(ranges.get(i));
+        }
+        return result.toString();
+    }
 
     private String joinVideoEncoders(
             List<CameraCapabilityRegistry.EncoderSnapshot> encoders) {
