@@ -132,7 +132,7 @@ jobs:
           grep -F "camera_controller.setVideoStabilization(false)" "$PREVIEW"
           grep -F "video_high_speed" "$PREVIEW"
           grep -F "!supports_video_stabilization" "$PREVIEW"
-          grep -F "Viewfinder stabilization controls" "$UI_DOC"
+          grep -F "The stabilizer icon appears only in Video mode" "$UI_DOC"
 
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
