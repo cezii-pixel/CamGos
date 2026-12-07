@@ -4498,6 +4498,40 @@ public class CameraController2 extends CameraController {
     }
 
     @Override
+    public long getMinimumVideoSessionFrameDurationNs(int videoWidth, int videoHeight) {
+        if (characteristics == null || preview_width <= 0 || preview_height <= 0
+                || videoWidth <= 0 || videoHeight <= 0 || want_video_high_speed) {
+            return 0L;
+        }
+        try {
+            StreamConfigurationMap map = characteristics.get(
+                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            if (map == null) {
+                return 0L;
+            }
+            android.util.Size videoSize = new android.util.Size(videoWidth, videoHeight);
+            android.util.Size previewSize = new android.util.Size(preview_width, preview_height);
+            long previewDurationNs;
+            if (texture != null) {
+                previewDurationNs = map.getOutputMinFrameDuration(SurfaceTexture.class, previewSize);
+            } else {
+                previewDurationNs = map.getOutputMinFrameDuration(SurfaceHolder.class, previewSize);
+            }
+            long recorderDurationNs = map.getOutputMinFrameDuration(MediaRecorder.class, videoSize);
+            if (previewDurationNs <= 0L || recorderDurationNs <= 0L) {
+                return 0L;
+            }
+            return Math.max(previewDurationNs, recorderDurationNs);
+        }
+        catch (RuntimeException e) {
+            if (MyDebug.LOG) {
+                Log.w(TAG, "Unable to read configured video stream durations", e);
+            }
+            return 0L;
+        }
+    }
+
+    @Override
     public void setFocusValue(String focus_value) {
         if( MyDebug.LOG )
             Log.d(TAG, "setFocusValue: " + focus_value);
