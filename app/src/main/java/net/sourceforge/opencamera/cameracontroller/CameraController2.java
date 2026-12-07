@@ -4568,6 +4568,14 @@ public class CameraController2 extends CameraController {
                 || imageReaderRaw != null) {
             return 0L;
         }
+        Integer timestampSource = characteristics.get(
+                CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE);
+        if (timestampSource == null
+                || timestampSource != CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME) {
+            // The sensor clock must be comparable with the monotonic timestamps
+            // used by the encoder's surface input for shutter alignment.
+            return 0L;
+        }
         try {
             StreamConfigurationMap map = characteristics.get(
                     CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
