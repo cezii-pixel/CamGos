@@ -726,7 +726,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
 
     @Override
     public boolean getVideoStabilizationPref() {
-        return sharedPreferences.getBoolean(PreferenceKeys.VideoStabilizationPreferenceKey, false);
+        return sharedPreferences.getBoolean(PreferenceKeys.VideoStabilizationPreferenceKey, true);
     }
 
     @Override
