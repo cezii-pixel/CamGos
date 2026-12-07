@@ -187,6 +187,12 @@ jobs:
           grep -F "presentationTimeUs <= lastInputTimestampUs" "$BUFFER"
           grep -F "beginCapture(long shutterTimestampUs" "$BUFFER"
           grep -F "pollCompletedCapture" "$BUFFER"
+          grep -F "MediaCodec.createEncoderByType" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoEncoder.java"
+          grep -F "onCameraShutterStarted" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoEncoder.java"
+          grep -F "MediaCodec.BUFFER_FLAG_KEY_FRAME" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoEncoder.java"
+          grep -F "MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoVideoMuxer.java"
+          grep -F "temporary.renameTo(destination)" "app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoVideoMuxer.java"
+          grep -F "postWindowEndUs - captureStartUs > maxBufferedDurationUs" "$BUFFER"
           grep -F "livePhotoCaptureContainsPreAndPostShutterSamples" "$TESTS"
           grep -F "livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame" "$TESTS"
           grep -F "livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded" "$TESTS"
@@ -235,3 +241,5 @@ jobs:
 # Rebuild marker: ensure completed samples are the sole retained Live Photo window.
 
 # Rebuild marker: enforce maximum combined pre-roll and post-roll duration.
+
+# Rebuild marker: validate standalone Live Photo encoder and MP4 muxer foundations.
