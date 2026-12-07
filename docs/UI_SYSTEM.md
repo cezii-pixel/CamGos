@@ -28,8 +28,11 @@ quietly at the edges.
 
 - A restrained top fade supports the CamGo’s wordmark and current capture state.
 - A lower fade protects the shutter and mode controls against bright scenes.
-- The right-side control rail uses compact graphite surfaces, consistent 52dp
-  targets and a neutral active treatment.
+- The default camera layout places a compact graphite control rail on the right;
+  the existing left/top placement remains available as an accessibility and
+  orientation preference.
+- Secondary mode and camera controls share the same 52dp sizing and surface
+  treatment; the 90dp shutter remains the primary control.
 - The primary shutter remains the only oversized control. Camera switch,
   gallery, settings and stabilizer controls stay secondary.
 - The stabilizer icon appears only in Video mode. A short press toggles the
@@ -81,13 +84,14 @@ The report labels QHD/120 information as a **preflight candidate** only. It expl
 
 ## Live Photo and FPS presentation
 
-- When Live Photo is implemented, show a compact toggle adjacent to photo capture controls, with a clear active indicator and status while the rolling buffer warms up. Do not render the toggle before the ring buffer and paired still/motion capture path are shipped.
+- Show the compact Live Photo toggle only in standard Camera2 Photo mode when the camera can report realtime sensor timestamps and the preview + JPEG + encoder stream combination passes capability preflight. External camera intents, Camera1, extensions and incompatible stream combinations hide the toggle.
+- Show distinct Off, Warming, Ready, Capturing, Saving and Unavailable states. Disable the toggle while a shutter window or companion write is pending.
 - The still remains the primary image at the highest supported photo size. The paired motion segment uses a separately selected HD video resolution and the highest validated camera/encoder frame rate for that resolution.
 - Display capture rate and screen refresh as different facts. Do not label a 60 Hz screen as a 60 FPS camera. Example: on a device with 720p30 capture, show **720p · 30 FPS** even if its display refresh is 60 Hz.
 - A mode that trades 1080p for 720p to obtain a higher FPS must communicate the resolution change before capture. Default priority is image quality, not maximum number at any cost.
 - The preview may be paced to the panel refresh rate; the saved clip FPS follows the validated camera stream and encoder.
-- Full Live Photo status requires the pre-shutter and post-shutter motion window. Any post-shutter-only fallback must be explicitly named and must not masquerade as full Live Photo.
-- Microphone/audio capture is off by default and only starts after a user enables it.
+- The current Camera2 path collects an approximately 1.5-second pre-shutter and 1.5-second post-shutter window. It saves the full-resolution still plus a separate same-folder `_MOTION.mp4` sidecar; the two files are not yet exposed as one logical gallery item.
+- Camera1 fallback and microphone audio are not implemented. Do not display either as available.
 - Do not show fabricated FPS, frame interpolation, or AI enhancement labels for duplicated frames.
 
 ## Post-recording stabilization screen
@@ -102,8 +106,9 @@ The video settings entry **Stabilize a recorded video** opens a focused task scr
 - Failure messages name the actual limitation, such as an unsupported YUV codec path or insufficient memory, and leave the original file unchanged.
 
 The offline screen exposes post-recording visual stabilization only. The viewfinder
-control above toggles the camera's advertised hardware EIS. Software optical-flow
+control toggles the camera's advertised hardware EIS. Software optical-flow
 stabilization is a separate deferred feature and must not be presented as a live
-control until its real-time frame path is integrated and measured. Live Photo is
-still planned, not shipped; its future motion stream must inherit EIS only when
-the combined preview, encoder and still-output session is validated.
+control until its real-time frame path is integrated and measured. The Camera2
+Live Photo owner currently requests hardware EIS when the camera advertises it,
+then restores the prior EIS state when Live Photo is disabled or the camera is
+closed. Physical camera/encoder cadence and visual quality remain unverified.
