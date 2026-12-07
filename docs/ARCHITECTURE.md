@@ -83,7 +83,7 @@ For each video resolution, build one candidate from the camera's advertised AE F
 
 `LivePhotoSampleBuffer` is the first isolated part of this pipeline. It accepts already-encoded access units, requires a key frame at the head of the rolling window, enforces monotonic presentation timestamps, and trims old samples only when a later key frame is available. It creates one pre-/post-shutter capture window at a time, shares immutable sample payloads with the capture snapshot, enforces one combined byte budget, and exposes completion/failure/abort state.
 
-This class is deliberately not a camera feature on its own. No Camera2 output surface feeds it yet; it does not own a MediaCodec encoder, MediaMuxer, still capture, MediaStore pairing, audio track, or UI toggle. The seven JVM tests use synthetic encoded sample payloads and validate the buffer contract only.
+This class is deliberately not a camera feature on its own. No Camera2 output surface feeds it yet; it does not own a MediaCodec encoder, MediaMuxer, still capture, MediaStore pairing, audio track, or UI toggle. The eight JVM tests use synthetic encoded sample payloads and validate the buffer contract only.
 
 ### FrameSource / FrameSink
 Use timestamped frames, explicit pixel format, dimensions, row stride, and ownership/lifetime contract. Do not let frame buffers escape their valid lifetime.
