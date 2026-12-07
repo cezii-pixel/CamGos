@@ -1137,9 +1137,14 @@
     <string name="camgos_header_capture_format">%1$d × %2$d   %3$d fps target</string>
     <string name="camgos_header_live_photo_on">Live Photo on</string>
     <string name="camgos_header_live_photo_warming">Live Photo warming</string>
+    <string name="camgos_header_live_photo_capturing">Live Photo capturing</string>
+    <string name="camgos_header_live_photo_saving">Live Photo saving</string>
     <string name="camgos_live_photo_accessibility_off">Enable Live Photo</string>
     <string name="camgos_live_photo_accessibility_on">Disable Live Photo</string>
     <string name="camgos_live_photo_accessibility_warming">Live Photo is enabled and the motion buffer is warming</string>
+    <string name="camgos_live_photo_accessibility_capturing">Live Photo is capturing its motion window</string>
+    <string name="camgos_live_photo_accessibility_saving">Live Photo motion is being saved</string>
+    <string name="camgos_live_photo_still_failed">The still photo could not be saved. Live Photo capture was reset.</string>
     <string name="camgos_live_photo_enabled">Live Photo enabled</string>
     <string name="camgos_live_photo_disabled">Live Photo disabled</string>
     <string name="camgos_live_photo_unavailable">Live Photo is not supported by this camera mode or output combination.</string>
