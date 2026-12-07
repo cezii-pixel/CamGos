@@ -152,6 +152,10 @@ public final class LivePhotoEncoder implements AutoCloseable {
         return running;
     }
 
+    public boolean isCaptureInProgress() {
+        return sampleBuffer.isCaptureInProgress();
+    }
+
     private final MediaCodec.Callback codecCallback = new MediaCodec.Callback() {
         @Override
         public void onInputBufferAvailable(MediaCodec mediaCodec, int index) {
