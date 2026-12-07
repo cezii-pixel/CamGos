@@ -104,7 +104,7 @@ QHD/120 FPS is available natively only where the sensor/ISP, camera stream confi
 - The standard Camera2 Video path now checks the configured preview and MediaRecorder output durations together with exact H.264 encoder size/rate support.
 - Use only a complete camera-advertised AE range whose maximum fits the configured stream and encoder limits. Reject a wider range rather than synthesizing a clipped AE range. Camera AE may still choose a lower actual cadence within the range in response to exposure conditions.
 - Keep Camera1, unknown metadata, extensions, explicit manual FPS, timelapse/slow motion, and constrained high-speed modes on their separate existing paths.
-- Display the current video resolution and profile FPS in the viewfinder. Do not use panel refresh as a capture-rate source.
+- Display the current video resolution and profile FPS target in the viewfinder. Do not use panel refresh as a capture-rate source or present the target as measured frame cadence.
 
 **Exit gate:** build and unit tests pass; named physical devices verify the real encoded cadence, AE/session compatibility, dropped frames, and sustained thermal behavior.
 
@@ -184,7 +184,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Tracking workload bounded to a device-selected maximum working frame (320×240, 480×360, or 640×480) and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
-- CI run #23 passed the JVM unit-test task, assembled the current CamGo debug APK, and verified package ID, launcher label, and development version with Android build tools.
+- CI run #25 passed the JVM unit-test task, assembled the current CamGo debug APK, and verified package ID, launcher label, and development version with Android build tools.
 - Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
 - Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
@@ -197,9 +197,9 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
 - `FeatureExecutionPlanner` no longer infers live AI telephoto, 12K super-resolution, frame interpolation or live stabilization from GPU/NPU/RAM alone; unfinished runtimes return UNSUPPORTED.
 
-CI evidence (run #22): https://github.com/cezii-pixel/CamGos/actions/runs/47767080611
+CI evidence (run #25): https://github.com/cezii-pixel/CamGos/actions/runs/47768572171
 
-Run #22 passed the Gradle JVM unit-test task and all viewfinder/FPS policy checks; assembled the debug APK; verified package ID `com.camgos.camera`, label `CamGo’s`, and version `0.1.0-dev`; and uploaded the `CamGos-debug` artifact. APK artifact id: `16037121153`. APK SHA-256: `62650b0a1e711cd16b8e23892ddce8c62c336c3448073c0c030ed1c15226db89`.
+Run #25 passed the Gradle JVM unit-test task and all viewfinder/FPS policy checks; assembled the debug APK; verified package ID `com.camgos.camera`, label `CamGo’s`, and version `0.1.0-dev`; and uploaded the `CamGos-debug` artifact. APK artifact id: `16038180398`. APK size: `6,079,693` bytes. APK SHA-256: `9ca90eff3384b64936cf0596bfa3e5fc13fcd45c0cffe59645e9bf3b154950ab`.
 
 This run passed the capability/adaptive-runtime, active Camera2 FPS, viewfinder state, and Live Photo roadmap checks, the Gradle JVM unit-test task, debug APK assembly, and package identity verification. It is a CI build result, not a physical-device validation.
 
