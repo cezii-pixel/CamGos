@@ -7,6 +7,7 @@ import net.sourceforge.opencamera.camgos.capability.FeatureExecutionPlanner;
 import net.sourceforge.opencamera.camgos.imaging.MotionSmoothingFilter;
 import net.sourceforge.opencamera.camgos.imaging.Nv21FrameWarper;
 import net.sourceforge.opencamera.camgos.imaging.SparseOpticalFlowTracker;
+import net.sourceforge.opencamera.camgos.livephoto.LivePhotoSampleBuffer;
 
 import org.junit.Test;
 
@@ -503,6 +504,111 @@ public class CamGosCoreTest {
         assertEquals(60, result.captureFps);
         assertEquals(15, result.cameraRangeMinFps);
         assertEquals(60, result.cameraRangeMaxFps);
+    }
+
+    @Test
+    public void livePhotoBufferRequiresAKeyFrameAtTheStartOfTheRollingWindow() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        assertFalse(buffer.addSample(new byte[]{1}, 0L, false));
+        assertTrue(buffer.addSample(new byte[]{2}, 500_000L, true));
+        assertTrue(buffer.addSample(new byte[]{3}, 1_000_000L, false));
+        assertEquals(2, buffer.getBufferedSampleCount());
+    }
+
+    @Test
+    public void livePhotoCaptureRequiresKeyFrameAtOrBeforePreShutterWindow() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 2_100_000L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 2_500_000L, false));
+
+        assertNull(buffer.beginCapture(3_000_000L, 1_000_000L, 1_000_000L));
+    }
+
+    @Test
+    public void livePhotoCaptureContainsPreAndPostShutterSamples() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 1_500_000L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 2_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{3}, 2_500_000L, false));
+        assertTrue(buffer.addSample(new byte[]{4}, 3_000_000L, false));
+
+        LivePhotoSampleBuffer.CaptureSession capture =
+                buffer.beginCapture(3_000_000L, 1_000_000L, 1_000_000L);
+        assertNotNull(capture);
+        assertFalse(capture.isComplete());
+
+        assertTrue(buffer.addSample(new byte[]{5}, 3_500_000L, false));
+        assertTrue(buffer.addSample(new byte[]{6}, 4_000_000L, false));
+
+        LivePhotoSampleBuffer.CaptureSession completed = buffer.pollCompletedCapture();
+        assertNotNull(completed);
+        assertTrue(completed.isComplete());
+        assertFalse(completed.isFailed());
+        assertEquals(6, completed.getSamples().size());
+        assertEquals(1_000_000L, completed.getPostShutterDurationUs());
+        assertEquals(2_500_000L, completed.getDurationUs());
+    }
+
+    @Test
+    public void livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(2_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 0L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 1_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{3}, 2_000_000L, true));
+        assertTrue(buffer.addSample(new byte[]{4}, 3_000_000L, false));
+
+        assertEquals(2, buffer.getBufferedSampleCount());
+        assertEquals(2_000_000L, buffer.getBufferedDurationUs());
+        assertTrue(buffer.beginCapture(3_000_000L, 1_000_000L, 1_000_000L)
+                != null);
+    }
+
+    @Test
+    public void livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 12L);
+        assertTrue(buffer.addSample(new byte[]{1, 2, 3, 4}, 0L, true));
+        assertTrue(buffer.addSample(new byte[]{1, 2, 3, 4}, 1_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{1, 2, 3, 4}, 2_000_000L, false));
+
+        assertNotNull(buffer.beginCapture(2_000_000L, 2_000_000L, 1_000_000L));
+        assertFalse(buffer.addSample(new byte[]{1, 2, 3, 4}, 3_000_000L, false));
+
+        LivePhotoSampleBuffer.CaptureSession failed = buffer.pollCompletedCapture();
+        assertNotNull(failed);
+        assertTrue(failed.isFailed());
+        assertNotNull(failed.getFailureReason());
+        assertTrue(buffer.getBufferedBytes() == 0L);
+    }
+
+    @Test
+    public void livePhotoBufferRejectsOutOfOrderTimestampsAndCopiesPayloads() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        byte[] source = new byte[]{7, 8, 9};
+        assertTrue(buffer.addSample(source, 1_000L, true));
+        source[0] = 99;
+        assertFalse(buffer.addSample(new byte[]{4}, 1_000L, false));
+
+        LivePhotoSampleBuffer.CaptureSession capture =
+                buffer.beginCapture(1_000L, 1L, 1_000L);
+        assertNotNull(capture);
+        byte[] copied = capture.getSamples().get(0).getEncodedData();
+        assertEquals(7, copied[0]);
+        copied[0] = 33;
+        assertEquals(7, capture.getSamples().get(0).getEncodedData()[0]);
+    }
+
+    @Test
+    public void livePhotoAbortClearsTheActiveAndRollingWindow() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 1_000_000L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 2_000_000L, false));
+        assertNotNull(buffer.beginCapture(2_000_000L, 1_000_000L, 1_000_000L));
+
+        buffer.abortCapture();
+
+        assertEquals(0, buffer.getBufferedSampleCount());
+        assertEquals(0L, buffer.getBufferedBytes());
+        assertNull(buffer.pollCompletedCapture());
     }
 
 }
