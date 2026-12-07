@@ -173,6 +173,27 @@ jobs:
           grep -F "Active automatic FPS selection" "$WORKFLOW"
           grep -F "Active Camera2 FPS selection" "$PLAN"
 
+      - name: Verify Live Photo encoded-sample buffer foundation
+        run: |
+          BUFFER="app/src/main/java/net/sourceforge/opencamera/camgos/livephoto/LivePhotoSampleBuffer.java"
+          TESTS="app/src/test/java/net/sourceforge/opencamera/camgos/CamGosCoreTest.java"
+          ARCH="docs/ARCHITECTURE.md"
+          WORKFLOW="docs/WORKFLOW.md"
+          PLAN="docs/PROJECT_PLAN.md"
+          test -f "$BUFFER"
+          grep -F "maxBufferedDurationUs" "$BUFFER"
+          grep -F "maxBytes" "$BUFFER"
+          grep -F "trimRollingBuffer" "$BUFFER"
+          grep -F "presentationTimeUs <= lastInputTimestampUs" "$BUFFER"
+          grep -F "beginCapture(long shutterTimestampUs" "$BUFFER"
+          grep -F "pollCompletedCapture" "$BUFFER"
+          grep -F "livePhotoCaptureContainsPreAndPostShutterSamples" "$TESTS"
+          grep -F "livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame" "$TESTS"
+          grep -F "livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded" "$TESTS"
+          grep -F "Implemented buffer foundation" "$ARCH"
+          grep -F "Live Photo encoded-sample buffer foundation" "$WORKFLOW"
+          grep -F "Live Photo's ring-buffer engine is unit-tested" "$PLAN"
+
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
