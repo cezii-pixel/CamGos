@@ -29,7 +29,7 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 - `FeatureExecutionPlanner`: NATIVE, LIVE, DEFERRED, EMULATED, and UNSUPPORTED execution states.
 - `CameraCapabilityProbe`: camera size/FPS and MediaCodec size/rate preflight checks for QHD/120 requests.
 - `CameraCapabilityRegistry`: per-camera Camera2 features, standard AE FPS ranges, per-video-size minimum frame duration estimates, advertised high-speed stream profiles, video encoder inventory, device memory, ABI, gyroscope and thermal inventory.
-- `CaptureFpsSelector`: pure-Java preflight policy that intersects camera FPS ranges, configured stream-duration limits and encoder FPS limits, while keeping display refresh separate from saved capture FPS.
+- `CaptureFpsSelector`: Java policy wired to standard Camera2 video-profile preparation. It only accepts a complete advertised AE range whose maximum fits both the configured preview/recorder stream durations and the exact-size encoder ceiling; display refresh remains separate from capture FPS.
 - `CameraCapabilityReportActivity`: on-device report linked from Settings > Video > Device capabilities. High-speed support is shown as a candidate, not a validated capture mode.
 - `AdaptiveProcessingBudget`: checks current memory and thermal conditions before offline stabilization and selects a lower optical-flow working size on constrained devices.
 - `SparseOpticalFlowTracker`: Shi-Tomasi features, pyramidal Lucas-Kanade flow, forward/backward validation, and RANSAC similarity-motion estimation.
@@ -41,7 +41,7 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 ## Verification
 
-The latest CI run on December 7, 2026 (run #25) passed the JVM unit-test task, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact. The APK is a CI debug build, not a physical-device certification.
+The latest CI run on December 7, 2026 (run #25) passed the JVM unit-test task, all static checks, debug APK assembly, package identity verification, and artifact upload. The APK is a CI debug build, not physical-device certification.
 
 [Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47768572171)
 
