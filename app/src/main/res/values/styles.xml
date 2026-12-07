@@ -5,15 +5,21 @@
         by AppBaseTheme from res/values-vXX/styles.xml on newer devices.
     -->
     <style name="AppBaseTheme" parent="@style/Theme.AppCompat.NoActionBar">
-        <!--
-            Theme customizations available in newer API levels can go in
-            res/values-vXX/styles.xml, while customizations related to
-            backward-compatibility can go here.
-        -->
-        <item name="android:imageButtonStyle">@style/image_button</item>
+        <!-- Shared graphite surfaces across the camera, preference screens and dialogs. -->
+        <item name="colorPrimary">@color/camgos_surface</item>
+        <item name="colorPrimaryDark">@color/camgos_canvas</item>
         <item name="colorAccent">@color/camgos_accent</item>
+        <item name="colorControlNormal">@color/camgos_text_secondary</item>
+        <item name="colorControlActivated">@color/camgos_accent</item>
+        <item name="android:colorBackground">@color/camgos_canvas</item>
+        <item name="android:windowBackground">@color/camgos_canvas</item>
+        <item name="android:textColorPrimary">@color/camgos_text_primary</item>
+        <item name="android:textColorSecondary">@color/camgos_text_secondary</item>
+        <item name="android:imageButtonStyle">@style/image_button</item>
         <item name="android:navigationBarColor">@color/camgos_canvas</item>
         <item name="android:statusBarColor">@color/camgos_canvas</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <!-- Application theme. -->
