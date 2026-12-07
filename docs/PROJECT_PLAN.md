@@ -154,7 +154,7 @@ For legacy/low-end devices:
 
 J2 Prime-class devices are compatibility targets for basic camera access and deferred/lightweight features, not a promise of native QHD/120 FPS.
 
-## 7. Verified implementation ledger (December 6, 2026)
+## 7. Verified implementation ledger (December 7, 2026)
 
 ### Built and tested in CI
 - Official Open Camera 1.56.2 source imported into its own upstream branch.
@@ -180,7 +180,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 
 CI evidence (run #16): https://github.com/cezii-pixel/CamGos/actions/runs/47759403624
 
-Run #16 passed the expanded 26 JVM unit tests, including six FPS-selection tests. APK assembly and identity verification are still in progress at the time of this update.
+Run #16 passed the expanded 26 JVM unit tests, including six FPS-selection tests; assembled the debug APK; verified package ID `com.camgos.camera`, label `CamGo’s`, and version `0.1.0-dev`; and uploaded the `CamGos-debug` artifact. APK artifact id: `16032953293`.
 
 This run passed the capability/adaptive-runtime static checks, all 20 JVM tests, debug APK assembly, and package identity verification. It is a CI build result, not a physical-device validation.
 
