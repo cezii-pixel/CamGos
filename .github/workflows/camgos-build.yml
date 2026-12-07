@@ -162,9 +162,10 @@ jobs:
           grep -F "camgos_viewfinder_capture_format" "$CAMERA"
           grep -F "camgos_viewfinder_capture_format" "$LAYOUT"
           grep -F "camgos_header_capture_format" "$STRINGS"
+          grep -F "fps target" "$STRINGS"
           grep -F "updateCamGosStabilizerUi();" "$CAMERA"
           grep -F "main_activity.updateCamGosStabilizerUi();" "$APP_INTERFACE"
-          grep -F "exactFpsSelectionRetainsOriginalAdvertisedRangeWhenStreamCapsRate" "$TESTS"
+          grep -F "exactFpsSelectionChoosesASeparateAdvertisedRangeThatFitsStreamLimit" "$TESTS"
           grep -F "exactFpsSelectionCanUseFullAdvertisedRangeWhenStreamAllowsIt" "$TESTS"
           grep -F "exactFpsSelectionRejectsAdvertisedAeRangeWiderThanStreamLimit" "$TESTS"
           grep -F "exactFpsSelectionRejectsAeRangeWiderThanEncoderLimit" "$TESTS"
@@ -200,3 +201,5 @@ jobs:
 # Rebuild marker: validate exact milli-FPS range bounds.
 
 # Rebuild marker: require full advertised AE ranges to fit stream and encoder caps.
+
+# Rebuild marker: assert conservative AE range selection and explicit FPS target label.
