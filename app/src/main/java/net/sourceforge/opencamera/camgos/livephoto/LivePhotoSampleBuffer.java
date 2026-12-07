@@ -193,6 +193,12 @@ public final class LivePhotoSampleBuffer {
         return activeCapture != null;
     }
 
+    public synchronized boolean isReadyForPreRoll(long requiredDurationUs) {
+        return requiredDurationUs > 0L && rollingSamples.size() >= 2
+                && rollingSamples.get(0).keyFrame
+                && getBufferedDurationUs() >= requiredDurationUs;
+    }
+
     public synchronized long getBufferedBytes() {
         return rollingBytes;
     }
