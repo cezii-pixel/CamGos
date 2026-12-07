@@ -97,12 +97,10 @@ public final class LivePhotoSampleBuffer {
             return null;
         }
         final long preWindowStartUs = shutterTimestampUs - preShutterDurationUs;
-        final long postWindowEndUs;
-        try {
-            postWindowEndUs = Math.addExact(shutterTimestampUs, postShutterDurationUs);
-        } catch (ArithmeticException e) {
+        if (shutterTimestampUs > Long.MAX_VALUE - postShutterDurationUs) {
             return null;
         }
+        final long postWindowEndUs = shutterTimestampUs + postShutterDurationUs;
 
         int startIndex = -1;
         for (int i = 0; i < rollingSamples.size(); i++) {
