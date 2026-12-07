@@ -190,6 +190,8 @@ jobs:
           grep -F "livePhotoCaptureContainsPreAndPostShutterSamples" "$TESTS"
           grep -F "livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame" "$TESTS"
           grep -F "livePhotoCaptureFailsClosedWhenEncodedByteBudgetIsExceeded" "$TESTS"
+          grep -F "livePhotoRejectsPostWindowTimestampOverflow" "$TESTS"
+          grep -F "Long.MAX_VALUE - postShutterDurationUs" "$BUFFER"
           grep -F "Implemented buffer foundation" "$ARCH"
           grep -F "Live Photo encoded-sample buffer foundation" "$WORKFLOW"
           grep -F "Live Photo's ring-buffer engine is unit-tested" "$PLAN"
@@ -224,3 +226,5 @@ jobs:
 # Rebuild marker: require full advertised AE ranges to fit stream and encoder caps.
 
 # Rebuild marker: assert conservative AE range selection and explicit FPS target label.
+
+# Rebuild marker: enforce API 23-safe encoded Live Photo buffer arithmetic.
