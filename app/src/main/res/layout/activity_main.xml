@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/camgos_canvas"
     tools:context=".MainActivity" >
 
     <FrameLayout
@@ -14,8 +15,8 @@
     
     <ImageButton
         android:id="@+id/take_photo"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
+        android:layout_width="90dp"
+        android:layout_height="90dp"
         android:padding="10dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/take_photo"
@@ -36,8 +37,6 @@
         android:stateListAnimator="@animator/button_animation"
         android:onClick="clickedSwitchCamera"
         android:background="@drawable/circle_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
         />
 
     <ImageButton
@@ -54,8 +53,6 @@
         android:onClick="clickedSwitchMultiCamera"
         android:stateListAnimator="@animator/button_animation"
         android:background="@drawable/circle_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
         android:visibility="gone"
         />
 
@@ -96,9 +93,8 @@
         android:contentDescription="@string/switch_to_video"
         app:srcCompat="@drawable/take_video"
         android:stateListAnimator="@animator/button_animation"
-        android:alpha="0.61"
         android:onClick="clickedSwitchVideo"
-        android:background="@null"
+        android:background="@drawable/camgos_control_surface"
         />
 
     <!-- need large padding than pause_video, to reflect that pause_video icon has padding built into the png image -->
@@ -187,10 +183,21 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/action_settings"
         app:srcCompat="@drawable/settings"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedSettings"
+        />
+
+    <ImageButton
+        android:id="@+id/camgos_stabilizer"
+        android:layout_width="@dimen/onscreen_button_size"
+        android:layout_height="@dimen/onscreen_button_size"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/camgos_eis_accessibility_on"
+        app:srcCompat="@drawable/ic_camgos_stabilizer"
+        android:background="@drawable/camgos_control_surface_active"
+        android:onClick="clickedCamGosStabilizer"
+        android:visibility="gone"
         />
 
     <ImageButton
@@ -201,9 +208,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/action_popup"
         app:srcCompat="@drawable/popup"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedPopupSettings"
         />
     
@@ -215,9 +220,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/exposure"
         app:srcCompat="@drawable/ic_exposure_white_48dp"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedExposure"
         android:visibility="gone"
         />
@@ -230,9 +233,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/exposure_lock"
         app:srcCompat="@drawable/exposure_unlocked"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedExposureLock"
         android:visibility="gone"
         />
@@ -246,9 +247,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/white_balance_lock"
         app:srcCompat="@drawable/white_balance_unlocked"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedWhiteBalanceLock"
         android:visibility="gone"
         />
@@ -261,9 +260,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/cycle_raw"
         app:srcCompat="@drawable/raw_off_icon"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedCycleRaw"
         android:visibility="gone"
         />
@@ -276,9 +273,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/preference_location_enable"
         app:srcCompat="@drawable/ic_gps_fixed_white_48dp"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedStoreLocation"
         android:visibility="gone"
         />
@@ -291,9 +286,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/switch_to_video"
         android:src="@drawable/switch_video"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedSwitchVideo"
         />-->
 
@@ -305,9 +298,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/switch_to_front_camera"
         android:src="@drawable/baseline_switch_camera_white_48"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedSwitchCamera"
         />-->
 
@@ -319,9 +310,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/preference_textstamp_summary"
         app:srcCompat="@drawable/baseline_text_fields_white_48"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedTextStamp"
         android:visibility="gone"
         />
@@ -334,9 +323,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/stamp_enable"
         app:srcCompat="@drawable/ic_text_format_white_48dp"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedStamp"
         android:visibility="gone"
         />
@@ -349,9 +336,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/focus_peaking_enable"
         app:srcCompat="@drawable/key_visualizer"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedFocusPeaking"
         android:visibility="gone"
         />
@@ -364,9 +349,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/auto_level_enable"
         app:srcCompat="@drawable/auto_stabilise_icon"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedAutoLevel"
         android:visibility="gone"
         />
@@ -379,9 +362,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/cycle_flash"
         app:srcCompat="@drawable/flash_off"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedCycleFlash"
         android:visibility="gone"
         />
@@ -394,9 +375,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/face_detection_enable"
         app:srcCompat="@drawable/ic_face_white_48dp"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedFaceDetection"
         android:visibility="gone"
         />
@@ -409,9 +388,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/audio_control_start"
         app:srcCompat="@drawable/ic_mic_white_48dp"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedAudioControl"
         android:visibility="gone"
         />
@@ -424,9 +401,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/cycle_lock_orientation"
         app:srcCompat="@drawable/mobile_unlock_48px"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedCycleLockOrientation"
         android:visibility="gone"
         />
@@ -439,9 +414,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/preview_shots_enable"
         app:srcCompat="@drawable/motion_photos_on_48px"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedPreviewShots"
         android:visibility="gone"
         />
@@ -454,9 +427,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/remote_connected"
         app:srcCompat="@drawable/baseline_bluetooth_white_48"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:visibility="gone"
         />
 
@@ -469,9 +440,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/trash"
         app:srcCompat="@drawable/baseline_delete_white_48"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedTrash"
         android:visibility="gone"
         />
@@ -484,9 +453,7 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/share"
         app:srcCompat="@drawable/share"
-        android:background="@color/icons_background"
-        android:backgroundTint="@color/icons_background_tint"
-        android:backgroundTintMode="src_in"
+        android:background="@drawable/camgos_control_surface"
         android:onClick="clickedShare"
         android:visibility="gone"
         />
