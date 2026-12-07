@@ -156,3 +156,5 @@ jobs:
           name: CamGos-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# Rebuild marker: duplicate EIS accessor removed from integration branch.
