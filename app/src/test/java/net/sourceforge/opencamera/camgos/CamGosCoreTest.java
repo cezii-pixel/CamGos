@@ -555,6 +555,29 @@ public class CamGosCoreTest {
     }
 
     @Test
+    public void livePhotoCaptureIncludesPostShutterSamplesAlreadyDeliveredByEncoder() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        assertTrue(buffer.addSample(new byte[]{1}, 1_500_000L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 2_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{3}, 2_500_000L, false));
+        assertTrue(buffer.addSample(new byte[]{4}, 3_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{5}, 3_500_000L, false));
+        assertTrue(buffer.addSample(new byte[]{6}, 4_000_000L, false));
+        assertTrue(buffer.addSample(new byte[]{7}, 4_500_000L, false));
+
+        LivePhotoSampleBuffer.CaptureSession capture =
+                buffer.beginCapture(3_000_000L, 1_000_000L, 1_000_000L);
+
+        assertNotNull(capture);
+        assertTrue(capture.isComplete());
+        assertEquals(6, capture.getSamples().size());
+        assertEquals(2_500_000L, capture.getDurationUs());
+        assertEquals(1_000_000L, capture.getPostShutterDurationUs());
+        assertEquals(0, buffer.getBufferedSampleCount());
+        assertNotNull(buffer.pollCompletedCapture());
+    }
+
+    @Test
     public void livePhotoRollingWindowTrimsOnlyAtTheNextKeyFrame() {
         LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(2_000_000L, 1024L);
         assertTrue(buffer.addSample(new byte[]{1}, 0L, true));
