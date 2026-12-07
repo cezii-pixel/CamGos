@@ -79,6 +79,21 @@
             android:includeFontPadding="false"
             android:visibility="gone"
             />
+
+        <ImageButton
+            android:id="@+id/camgos_live_photo"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/camgos_live_photo_accessibility_off"
+            app:srcCompat="@drawable/ic_camgos_live_photo"
+            android:stateListAnimator="@animator/button_animation"
+            android:onClick="clickedCamGosLivePhoto"
+            android:background="@drawable/camgos_control_surface"
+            android:visibility="gone"
+            />
     </LinearLayout>
     
     <ImageButton
