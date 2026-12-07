@@ -155,7 +155,7 @@ jobs:
           grep -F "selectExactCameraRange" "$SELECTOR"
           grep -F "configureCamGosAutomaticCaptureFps" "$PREVIEW"
           grep -F "camgos_auto_fps_initialized" "$PREVIEW"
-          grep -F "setPreviewFpsRange(min, max, targetFps)" "$CONTROLLER"
+          grep -F "public void setPreviewFpsRange(int min, int max, int targetFps)" "$CONTROLLER"
           grep -F "target cadence" "$CONTROLLER2"
           grep -F "camgos_viewfinder_capture_format" "$CAMERA"
           grep -F "camgos_viewfinder_capture_format" "$LAYOUT"
