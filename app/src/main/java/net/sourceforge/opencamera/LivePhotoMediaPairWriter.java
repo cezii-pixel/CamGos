@@ -53,12 +53,15 @@ public final class LivePhotoMediaPairWriter {
             throw new IOException("Unable to access temporary Live Photo storage.");
         }
         File tempVideo = File.createTempFile("camgos_live_pair_", ".mp4", tempDirectory);
+        if (!tempVideo.delete()) {
+            throw new IOException("Unable to prepare temporary Live Photo output.");
+        }
         try {
             LivePhotoVideoMuxer.writeVideo(
                     tempVideo, encoderFormat, capture, orientationDegrees, null);
 
             if (stillFile != null) {
-                return saveBesideFile(storageUtils, stillFile, tempVideo, captureDate);
+                return saveBesideFile(storageUtils, stillFile, tempVideo);
             }
             if (storageUtils.isUsingSAF()) {
                 return saveBesideSaf(context, storageUtils, stillUri, tempVideo, captureDate);
@@ -72,7 +75,7 @@ public final class LivePhotoMediaPairWriter {
             // fallback for providers that can resolve a real file.
             File resolved = storageUtils.getFileFromDocumentUriSAF(stillUri, false);
             if (resolved != null) {
-                return saveBesideFile(storageUtils, resolved, tempVideo, captureDate);
+                return saveBesideFile(storageUtils, resolved, tempVideo);
             }
             throw new IOException("The saved still location cannot host a Live Photo companion.");
         } finally {
@@ -84,8 +87,7 @@ public final class LivePhotoMediaPairWriter {
 
     private static String saveBesideFile(StorageUtils storageUtils,
                                          File stillFile,
-                                         File tempVideo,
-                                         Date captureDate) throws IOException {
+                                         File tempVideo) throws IOException {
         File parent = stillFile.getAbsoluteFile().getParentFile();
         if (parent == null) {
             throw new IOException("The saved still image has no parent directory.");
@@ -94,9 +96,36 @@ public final class LivePhotoMediaPairWriter {
         int dot = stillName.lastIndexOf('.');
         String stem = dot > 0 ? stillName.substring(0, dot) : stillName;
         File destination = new File(parent, stem + "_MOTION.mp4");
-        LivePhotoVideoMuxer.writeVideo(destination,
-                readEncoderFormatFromTempUnavailable(), null, 0, null);
-        return destination.getAbsolutePath();
+        if (destination.exists()) {
+            throw new IOException("The Live Photo companion already exists.");
+        }
+        File staging = File.createTempFile("camgos_motion_", ".tmp", parent);
+        boolean committed = false;
+        try {
+            copyFile(tempVideo, staging);
+            if (destination.exists() || !staging.renameTo(destination)) {
+                throw new IOException("Unable to commit the Live Photo companion.");
+            }
+            committed = true;
+            storageUtils.broadcastFile(destination, false, true, false, false, null);
+            return destination.getAbsolutePath();
+        } finally {
+            if (!committed && staging.exists()) {
+                staging.delete();
+            }
+        }
+    }
+
+    private static void copyFile(File source, File destination) throws IOException {
+        try (InputStream input = new FileInputStream(source);
+             OutputStream output = new java.io.FileOutputStream(destination)) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+            output.flush();
+        }
     }
 
     private static String saveBesideSaf(Context context,
