@@ -19,7 +19,8 @@ This document defines the intended capture flow for the camera app. It is an imp
 - The toggle is locked during recording because the Camera2 stabilization request may be a session-level setting.
 - Constrained high-speed video is treated separately. CamGo clears the EIS request before that session and labels hardware stabilization unavailable; it does not leave a misleading active indicator.
 - Hardware EIS is distinct from CamGo's deferred software optical-flow stabilizer. The offline processor remains an export workflow, not live stabilization.
-- Live Photo is not camera-integrated yet. A bounded encoded-sample buffer foundation now exists in `LivePhotoSampleBuffer`; it handles keyframe-aligned pre-roll and bounded post-roll collection. The Camera2 encoder surface, still-output session, muxer, paired media save and Camera1 fallback are still outstanding. EIS may be requested only after the actual preview + encoder + still-output combination is validated.
+- Live Photo is integrated for compatible Camera2 photo sessions: the viewfinder toggle creates a bounded H.264 surface encoder, attaches it to the existing preview + JPEG capture session, and aligns the motion window to the Camera2 shutter timestamp. It is hidden for Camera1, external capture intents, extensions, video mode, and stream combinations without realtime sensor timestamps or complete duration/encoder metadata.
+- Live Photo enables hardware EIS temporarily when the active camera advertises it, then restores the previous EIS state when the mode is disabled or camera is closed. This is distinct from the deferred software optical-flow stabilization runtime.
 
 ## 1B. Active automatic FPS selection
 
@@ -50,26 +51,22 @@ Choose the highest compatible candidate at that resolution, then validate the ac
 
 Example: if a legacy device's validated video mode is 1280×720 at 30 FPS, CamGo’s records that motion at 720p30 even if the panel runs at 60 Hz. A higher refresh display does not change the recording mode.
 
-## 3. Live Photo: intended user flow
+## 3. Live Photo: current Camera2 capture flow
 
 ### Default output
 
-A Live Photo is one logical gallery item containing:
-
-1. A full-resolution still image captured by the photo path.
-2. A paired short motion clip, initially targeted at about three seconds.
-3. A timestamp/orientation relationship so the still and motion segment remain synchronized.
+The current implementation captures a full-resolution still and a short H.264 motion window (about three seconds total, with 1.5 seconds before and after the shutter). It writes the still through the normal photo path and saves the motion clip as a separate `_MOTION.mp4` sidecar beside the still. The pair is timestamp-aligned, but it is not yet represented as one logical gallery item with embedded pairing metadata.
 
 The still image does not inherit the motion clip's HD resolution. The still uses the highest validated photo output; the motion clip uses a separately selected HD video mode.
 
 ### Capture sequence
 
-1. User enables Live Photo. Show a quiet active indicator and buffer warm-up state.
-2. CamGo starts a bounded rolling buffer of compressed video samples with monotonic timestamps and key-frame boundaries. Never retain seconds of full-resolution raw YUV frames in an unbounded in-memory array.
-3. On shutter press, mark the shutter timestamp, capture the full-resolution still, and preserve the configured pre-shutter portion of the rolling buffer.
-4. Continue recording the post-shutter portion until the target motion duration is reached.
-5. Finalize the motion clip, preserve timestamps and orientation, pair it with the still, and commit both atomically to the media index.
-6. If either the still or motion segment fails, remove partial companion output or preserve the still as an ordinary photo with a clear status. Never leave a broken pair that looks like a completed Live Photo.
+1. User enables Live Photo when the active Camera2 stream combination passes preflight. The viewfinder shows Warming until the keyframe-aligned buffer has a full pre-roll window, then Ready.
+2. CamGo keeps a bounded rolling buffer of already-encoded H.264 samples, trims on GOP/keyframe boundaries and never retains full-resolution raw YUV seconds in memory.
+3. On shutter press, the Camera2 realtime sensor timestamp marks the motion window while the standard photo path captures the still.
+4. The encoder collects the post-shutter window until its target duration is complete.
+5. Once both outputs exist, the MP4 muxer finalizes a sidecar using a temporary file and no-overwrite commit; the writer saves it beside the still through File, SAF or MediaStore.
+6. If the still cannot be saved, the pending motion pair is reset. If the MP4 write fails, the still remains intact and the UI reports that only the still was saved.
 
 Initial target: approximately 1.5 seconds before and 1.5 seconds after shutter. Duration and encoder GOP strategy must be validated for shutter latency, first-frame accuracy, memory use and file size before the default is locked.
 
@@ -108,8 +105,8 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 
 ## 5. UI contract
 
-- Place a compact Live Photo toggle near the photo shutter controls.
-- State is explicit: Off, Buffering, Ready, Capturing, Saving, Complete, or Unavailable.
+- Place a compact Live Photo toggle in the Photo viewfinder header; only show it for compatible Camera2 sessions.
+- State is explicit: Off, Warming, Ready, Capturing, Saving or Unavailable.
 - Show motion resolution and the configured profile FPS target as separate facts. Do not present the target as a measured sensor cadence.
 - Show preview refresh rate only in diagnostics, not as a substitute for recording FPS.
 - When smoothness-priority changes resolution, display the actual resolution/FPS combination.
@@ -135,7 +132,7 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 - Unit tests: the FPS suite covers display/capture separation, stream and encoder ceilings, unknown metadata, rejection of wider AE ranges, and selection of a separate full advertised range that fits the limits. The Gradle JVM unit-test task passed in CI run #25.
 - Passed in CI run #25: the JVM unit-test task, all static workflow checks, debug APK assembly, package identity verification, and artifact upload.
 - Partially integrated: automatic FPS selection is connected to the standard Camera2 video profile and AE request path when stream and encoder metadata are complete. Camera1 and unknown-metadata fallbacks retain the original CamcorderProfile. Physical-device cadence and thermal validation remain outstanding.
-- Implemented foundation only: `LivePhotoSampleBuffer` stores already-encoded samples within duration/byte budgets, trims only at GOP/keyframe boundaries, snapshots a keyframe-aligned pre-shutter window, collects post-shutter samples, and fails closed on memory-budget or timestamp violations. Ten JVM tests cover this behavior, including API 23-safe timestamp overflow, single-window memory ownership, delayed encoder callbacks, and the total pre-roll plus post-roll duration cap.
-- Implemented components: `LivePhotoEncoder` configures a surface-input H.264 encoder and aligns shutter using a Camera2 sensor timestamp; `LivePhotoVideoMuxer` writes a completed encoded window to a new MP4 sidecar using a same-directory temporary file and no-overwrite finalization. `CameraController2` now has a guarded surface attach/detach hook that attempts preview + JPEG + encoder in one standard session, forwards the still shutter timestamp, and restores the prior preview when the stream combination fails. `Preview` exposes this hook; Camera1 returns unsupported.
-- Not integrated/device-verified: a user-facing Live Photo toggle/owner that creates and disposes the encoder, connects its surface through `Preview`, starts the buffer from the Camera2 shutter callback, and exports the MP4 beside the saved still; gallery pairing, audio option, Camera1 fallback, physical device stream-combination validation and full shutter-to-media workflow.
+- Implemented and unit-tested: `LivePhotoSampleBuffer` stores encoded samples inside duration/byte budgets, trims only at GOP/keyframe boundaries, snapshots the 1.5-second pre-shutter window, collects the 1.5-second post-shutter window, and fails closed on memory/timestamp violations. Its JVM tests use synthetic encoded samples, not camera-produced access units.
+- Integrated, CI-built: `LivePhotoEncoder` creates a surface-input H.264 encoder; `CameraController2` tries the existing preview + JPEG + encoder session and rolls back when rejected; Camera2 shutter timestamps start the ring-buffer capture; `Preview` owns the encoder and temporarily requests/restores hardware EIS; the viewfinder exposes Off/Warming/Ready/Capturing/Saving states; `ImageSaver` calls back only after a standard still is committed; `LivePhotoMediaPairWriter` writes a separate `_MOTION.mp4` sidecar.
+- Still outstanding: a single logical gallery object/pairing metadata and in-gallery motion playback, Camera1 fallback, audio opt-in, and named-device validation of session compatibility, shutter alignment, actual FPS, thermal behavior and visual quality.
 - Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality. The buffer tests use synthetic encoded samples, not camera-produced access units.
