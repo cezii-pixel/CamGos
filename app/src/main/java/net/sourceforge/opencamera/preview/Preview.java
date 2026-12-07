@@ -9,6 +9,7 @@ import net.sourceforge.opencamera.MyDebug;
 import net.sourceforge.opencamera.R;
 import net.sourceforge.opencamera.camgos.capability.CameraCapabilityRegistry;
 import net.sourceforge.opencamera.camgos.capability.CaptureFpsSelector;
+import net.sourceforge.opencamera.camgos.livephoto.LivePhotoEncoder;
 import net.sourceforge.opencamera.TakePhoto;
 import net.sourceforge.opencamera.ToastBoxer;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
@@ -353,6 +354,12 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private float capture_rate_factor = 1.0f; // should be 1.0f if has_capture_rate_factor is false; set lower than 1 for slow motion, higher than 1 for timelapse
     private boolean video_high_speed; // whether the current video mode requires high speed frame rate (note this may still be true even if is_video==false, so potentially we could switch photo/video modes without setting up the flag)
     private boolean supports_video_high_speed;
+    private LivePhotoEncoder camgos_live_photo_encoder;
+    private boolean camgos_live_photo_previous_eis;
+    private boolean camgos_live_photo_changed_eis;
+    private int camgos_live_photo_capture_fps;
+    private int camgos_live_photo_width;
+    private int camgos_live_photo_height;
     private CaptureFpsSelector.Selection camgos_auto_capture_fps_selection;
     private boolean camgos_auto_fps_initialized;
     private final VideoQualityHandler video_quality_handler = new VideoQualityHandler();
@@ -1477,6 +1484,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             zoom_transition_handler.removeCallbacks(zoom_transition_runnable);
             zoom_transition_runnable = null;
         }
+        stopCamGosLivePhoto(true);
         applicationInterface.cameraClosed();
         cancelTimer();
         cancelRepeat();
@@ -5120,6 +5128,12 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             return;
         }
         boolean old_is_video = is_video;
+        if (!this.is_video && !stopCamGosLivePhoto(false)) {
+            if (MyDebug.LOG) {
+                Log.w(TAG, "Cannot switch to Video mode while the Live Photo surface is still attached.");
+            }
+            return;
+        }
         if( this.is_video ) {
             if( video_recorder != null ) {
                 stopVideo(false);
@@ -9261,6 +9275,196 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             Log.e(TAG, "Unable to apply video stabilization", e);
             return false;
         }
+    }
+
+    /**
+     * Starts the Live Photo encoder and attaches its input surface to the
+     * active Camera2 preview + JPEG session. Camera1 and incompatible stream
+     * combinations fail closed; no secondary camera is opened.
+     */
+    public boolean startCamGosLivePhoto(LivePhotoEncoder.Listener listener) {
+        if (camgos_live_photo_encoder != null) {
+            return true;
+        }
+        if (listener == null || camera_controller == null || is_video || video_high_speed
+                || isVideoRecording() || camera_controller.isCameraExtension()
+                || camera_controller.isCapturingBurst()) {
+            return false;
+        }
+
+        VideoProfile profile = getVideoProfile();
+        int width = profile.videoFrameWidth;
+        int height = profile.videoFrameHeight;
+        int profileFps = Math.min(60, profile.videoFrameRate);
+        if (width <= 0 || height <= 0 || profileFps <= 0
+                || profile.videoCodec != MediaRecorder.VideoEncoder.H264) {
+            return false;
+        }
+
+        long sessionDurationNs = camera_controller
+                .getMinimumLivePhotoSessionFrameDurationNs(width, height);
+        if (sessionDurationNs <= 0L) {
+            return false;
+        }
+        int encoderMaxFps = CameraCapabilityRegistry.getMaxSupportedEncoderFrameRate(
+                "video/avc", width, height, profileFps);
+        if (encoderMaxFps <= 0) {
+            return false;
+        }
+
+        List<int[]> reportedRanges = camera_controller.getSupportedPreviewFpsRange();
+        List<CaptureFpsSelector.FpsRange> ranges = new ArrayList<>();
+        if (reportedRanges != null) {
+            for (int[] reported : reportedRanges) {
+                if (reported == null || reported.length < 2
+                        || reported[0] <= 0 || reported[1] < reported[0]) {
+                    continue;
+                }
+                int minFps = (int) Math.ceil(reported[0] / 1000.0d);
+                int maxFps = (int) Math.floor(reported[1] / 1000.0d);
+                if (minFps > 0 && maxFps >= minFps) {
+                    ranges.add(new CaptureFpsSelector.FpsRange(minFps, maxFps));
+                }
+            }
+        }
+        CaptureFpsSelector.Selection fpsSelection =
+                CaptureFpsSelector.selectExactCameraRange(
+                        ranges, sessionDurationNs, encoderMaxFps, 0);
+        if (fpsSelection == null) {
+            return false;
+        }
+
+        int bitRate = profile.videoBitRate > 0
+                ? Math.max(2_000_000, Math.min(profile.videoBitRate, 16_000_000))
+                : 8_000_000;
+        LivePhotoEncoder encoder = new LivePhotoEncoder(
+                width, height, fpsSelection.captureFps, bitRate,
+                5_000_000L, 16L * 1024L * 1024L, listener);
+
+        boolean oldEis = false;
+        boolean changedEis = false;
+        try {
+            if (supports_video_stabilization) {
+                oldEis = camera_controller.getVideoStabilization();
+                if (!oldEis) {
+                    camera_controller.setVideoStabilization(true);
+                    changedEis = camera_controller.getVideoStabilization();
+                }
+            }
+
+            android.view.Surface surface = encoder.start();
+            camgos_live_photo_encoder = encoder;
+            camgos_live_photo_previous_eis = oldEis;
+            camgos_live_photo_changed_eis = changedEis;
+            camgos_live_photo_capture_fps = fpsSelection.captureFps;
+            camgos_live_photo_width = width;
+            camgos_live_photo_height = height;
+
+            camera_controller.setLivePhotoCaptureCallback(sensorTimestampNs -> {
+                LivePhotoEncoder current = camgos_live_photo_encoder;
+                if (current != null && !current.onCameraShutterStarted(
+                        sensorTimestampNs, 1_500_000L, 1_500_000L)) {
+                    listener.onCaptureError(
+                            "Live Photo is not ready yet. Wait for the motion buffer to warm up.");
+                }
+            });
+
+            if (!camera_controller.setLivePhotoSurface(surface)) {
+                camera_controller.setLivePhotoCaptureCallback(null);
+                camgos_live_photo_encoder = null;
+                camgos_live_photo_capture_fps = 0;
+                camgos_live_photo_width = 0;
+                camgos_live_photo_height = 0;
+                encoder.close();
+                if (changedEis) {
+                    camera_controller.setVideoStabilization(oldEis);
+                }
+                camgos_live_photo_changed_eis = false;
+                return false;
+            }
+            return true;
+        } catch (IOException | CameraControllerException | RuntimeException e) {
+            Log.e(TAG, "Unable to start Live Photo capture", e);
+            try {
+                camera_controller.setLivePhotoCaptureCallback(null);
+                camera_controller.setLivePhotoSurface(null);
+                if (changedEis) {
+                    camera_controller.setVideoStabilization(oldEis);
+                }
+            } catch (CameraControllerException | RuntimeException restoreError) {
+                Log.w(TAG, "Unable to restore camera state after Live Photo start failure",
+                        restoreError);
+            }
+            camgos_live_photo_encoder = null;
+            camgos_live_photo_changed_eis = false;
+            camgos_live_photo_capture_fps = 0;
+            camgos_live_photo_width = 0;
+            camgos_live_photo_height = 0;
+            encoder.close();
+            return false;
+        }
+    }
+
+    /**
+     * Stops Live Photo. The encoder Surface is released only after Camera2
+     * confirms that it has been removed from the active session.
+     */
+    public boolean stopCamGosLivePhoto(boolean cameraClosing) {
+        LivePhotoEncoder encoder = camgos_live_photo_encoder;
+        if (encoder == null) {
+            return true;
+        }
+
+        boolean detached = true;
+        if (camera_controller != null) {
+            camera_controller.setLivePhotoCaptureCallback(null);
+            try {
+                detached = camera_controller.setLivePhotoSurface(null);
+            } catch (CameraControllerException | RuntimeException e) {
+                Log.w(TAG, "Unable to detach the Live Photo surface", e);
+                detached = false;
+            }
+        }
+
+        if (!detached && !cameraClosing) {
+            if (camera_controller != null) {
+                camera_controller.setLivePhotoCaptureCallback(sensorTimestampNs ->
+                        encoder.onCameraShutterStarted(
+                                sensorTimestampNs, 1_500_000L, 1_500_000L));
+            }
+            return false;
+        }
+
+        camgos_live_photo_encoder = null;
+        camgos_live_photo_capture_fps = 0;
+        camgos_live_photo_width = 0;
+        camgos_live_photo_height = 0;
+        if (camera_controller != null && camgos_live_photo_changed_eis) {
+            try {
+                camera_controller.setVideoStabilization(camgos_live_photo_previous_eis);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Unable to restore the previous EIS state", e);
+            }
+        }
+        camgos_live_photo_changed_eis = false;
+        encoder.close();
+        return true;
+    }
+
+    public boolean isCamGosLivePhotoEnabled() {
+        return camgos_live_photo_encoder != null;
+    }
+
+    public int getCamGosLivePhotoCaptureFps() {
+        return camgos_live_photo_capture_fps;
+    }
+
+    public int getCamGosLivePhotoWidth() {
+        return camgos_live_photo_width;
+    }
+
+    public int getCamGosLivePhotoHeight() {
+        return camgos_live_photo_height;
     }
 
     /**
