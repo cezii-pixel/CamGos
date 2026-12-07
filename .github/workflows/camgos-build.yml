@@ -193,7 +193,8 @@ jobs:
           grep -F "livePhotoRejectsPostWindowTimestampOverflow" "$TESTS"
           grep -F "Long.MAX_VALUE - postShutterDurationUs" "$BUFFER"
           grep -F "Implemented buffer foundation" "$ARCH"
-          grep -F "Live Photo encoded-sample buffer foundation" "$WORKFLOW"
+          grep -F "Implemented foundation only" "$WORKFLOW"
+          grep -F "if (completedCapture != null)" "$BUFFER"
           grep -F "Live Photo's ring-buffer engine is unit-tested" "$PLAN"
 
       - name: Run JVM unit tests
@@ -228,3 +229,5 @@ jobs:
 # Rebuild marker: assert conservative AE range selection and explicit FPS target label.
 
 # Rebuild marker: enforce API 23-safe encoded Live Photo buffer arithmetic.
+
+# Rebuild marker: ensure completed samples are the sole retained Live Photo window.
