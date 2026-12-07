@@ -67,6 +67,18 @@
             android:fontFamily="sans-serif"
             android:includeFontPadding="false"
             />
+
+        <TextView
+            android:id="@+id/camgos_viewfinder_capture_format"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/camgos_text_secondary"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:visibility="gone"
+            />
     </LinearLayout>
     
     <ImageButton
