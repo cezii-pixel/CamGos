@@ -24,6 +24,9 @@ import java.nio.ByteBuffer;
  */
 public final class LivePhotoEncoder implements AutoCloseable {
     public interface Listener {
+        /** Called on the main thread when the pre-roll window has warmed up. */
+        void onBufferReady();
+
         /** Called on the main thread once the pre-shutter window is accepted. */
         void onCaptureStarted();
 
@@ -52,6 +55,7 @@ public final class LivePhotoEncoder implements AutoCloseable {
     private Surface inputSurface;
     private volatile MediaFormat encoderOutputFormat;
     private volatile boolean running;
+    private volatile boolean bufferReadyNotified;
     private boolean started;
 
     public LivePhotoEncoder(int width,
@@ -134,6 +138,7 @@ public final class LivePhotoEncoder implements AutoCloseable {
                     "The Live Photo pre-shutter buffer is not ready."));
             return false;
         }
+        bufferReadyNotified = false;
         mainHandler.post(listener::onCaptureStarted);
 
         if (capture.isComplete()) {
@@ -203,7 +208,15 @@ public final class LivePhotoEncoder implements AutoCloseable {
                 LivePhotoSampleBuffer.CaptureSession completed =
                         sampleBuffer.pollCompletedCapture();
                 if (completed != null) {
+                    bufferReadyNotified = false;
                     notifyCaptureResult(completed);
+                }
+                boolean ready = sampleBuffer.isReadyForPreRoll(1_500_000L);
+                if (ready && !bufferReadyNotified) {
+                    bufferReadyNotified = true;
+                    mainHandler.post(listener::onBufferReady);
+                } else if (!ready) {
+                    bufferReadyNotified = false;
                 }
             } catch (RuntimeException e) {
                 reportEncoderFailure("Live Photo encoder output processing failed.", e);
