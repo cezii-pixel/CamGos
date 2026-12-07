@@ -184,7 +184,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Tracking workload bounded to a device-selected maximum working frame (320×240, 480×360, or 640×480) and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
-- CI run #31 passed the JVM unit-test task, viewfinder/EIS/FPS checks, Live Photo buffer and Camera2 surface-bridge checks, debug APK assembly, package identity and artifact upload.
+- CI run #32 passed the JVM unit-test task, viewfinder/EIS/FPS checks, Live Photo buffer, Camera2 surface bridge, still-save failure recovery and CamGo UI checks, debug APK assembly, package identity and artifact upload.
 - Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
 - Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
@@ -197,11 +197,11 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
 - `FeatureExecutionPlanner` no longer infers live AI telephoto, 12K super-resolution, frame interpolation or live stabilization from GPU/NPU/RAM alone; unfinished runtimes return UNSUPPORTED.
 
-CI evidence (run #31): https://github.com/cezii-pixel/CamGos/actions/runs/47775177801
+CI evidence (run #32): https://github.com/cezii-pixel/CamGos/actions/runs/47808954114
 
-Run #31 passed the Gradle JVM unit-test task and the Live Photo Camera2 bridge checks; assembled the debug APK; verified package ID `com.camgos.camera`, label `CamGo’s`, and version `0.1.0-dev`; and uploaded the `CamGos-debug` artifact. This run is a CI source/build result, not a physical-device certification.
+Run #32 passed the Gradle JVM unit-test task, all static workflow checks, debug APK assembly, and package identity verification; it uploaded artifact `16054762114`. APK size: `6,111,185` bytes. APK SHA-256: `7683bbc4cb5caaef4000cec485ff40bff139b0d1a6705d515578c703eb82a4e2`. Package ID: `com.camgos.camera`; label: `CamGo’s`; version: `0.1.0-dev`. This run is a CI source/build result, not physical-device certification.
 
-This run passed capability/adaptive-runtime, active Camera2 FPS, viewfinder state, Live Photo buffer and surface bridge checks, the JVM unit-test task, debug APK assembly, and package identity verification. It is a CI build result, not a physical-device validation.
+This run passed capability/adaptive-runtime, active Camera2 FPS, viewfinder state, Live Photo buffer and surface bridge, still-save recovery, right-rail UI and graphite theme checks, the JVM unit-test task, debug APK assembly, package identity verification and artifact upload. It is a CI build result, not physical-device validation.
 
 ### Still not integrated or device-verified
 - The offline pipeline has only passed CI compilation and JVM tests; codec combinations, audio remux, output sync, and visual quality still need real-file and physical-device testing.
