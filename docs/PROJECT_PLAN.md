@@ -58,18 +58,36 @@ Create a centralized capability model for each physical/logical camera:
 - Focus, flash, zoom ratio, RAW, stabilization, sensor orientation.
 - RAM class, ABI, GPU support, available NNAPI delegates, and thermal state.
 
-The registry must distinguish advertised capability from a mode that has passed a real capture validation.
+The registry must distinguish advertised capability from a mode that has passed a real capture validation. Include Camera2 AE FPS ranges, per-output minimum frame durations, Camera1 preview FPS ranges, CamcorderProfile video sizes/rates, encoder exact size/rate support, and display refresh as a separate preview-only property.
 
 **Exit gate:** no unsupported mode is advertised as native.
 
 ### Phase 3: Video engine
-- Enumerate supported size/FPS combinations.
+- Enumerate supported size/FPS combinations and validate each selected output size against the camera's AE range, stream minimum frame duration, and encoder's exact size/rate capability.
+- Choose the highest compatible and validated FPS **at the selected output resolution**. A panel's refresh rate must never be used as a source of camera FPS capability.
+- Read display refresh only to pace preview rendering. A 60 Hz panel may display a 30 FPS camera stream with repeated frames; it cannot turn that stream into 60 FPS capture.
+- Measure actual timestamp cadence and dropped frames after session startup; lower the selected rate if the real session or thermal budget cannot sustain the advertised maximum.
 - Validate camera stream configuration and encoder compatibility before recording.
 - Add bounded frame queues and backpressure.
 - Track dropped frames, encoder failures, recording startup latency, and thermal throttling.
 - Add native high-speed capture first; add interpolation as a separately labeled post-process option.
 
 QHD/120 FPS is available natively only where the sensor/ISP, camera stream configuration, encoder, and thermal budget support it.
+
+### Phase 3A: Live Photo and adaptive frame rate
+- Save one full-resolution still photo and a paired short motion clip as one logical gallery item.
+- Initial product target: approximately 3 seconds of motion, with a pre-shutter segment and a post-shutter segment. The final duration is configurable after latency and memory tests.
+- Maintain a bounded rolling buffer of compressed video samples/GOPs with monotonic timestamps. Do not keep multiple seconds of full-resolution YUV frames in unbounded RAM.
+- Keep the still-photo capture path independent from the motion clip's video resolution. The still may use the camera's highest validated photo size while the motion clip uses an HD video mode.
+- Select the highest common stable FPS from the chosen camera output size, camera AE FPS ranges/stream durations, and exact encoder size-rate support. Resolution quality has priority by default; expose an explicit smoothness-priority trade-off only when a lower resolution is needed to obtain a higher validated FPS.
+- The screen's 60/90/120 Hz refresh rate controls preview pacing only. It cannot create sensor frames or raise the saved clip's FPS.
+- Audio is off by default for the motion clip; enabling it requires an explicit user choice and microphone permission.
+- Camera2 pre-shutter capture uses a validated repeating session with preview, encoder output, and still-capture stream only where the camera supports that stream combination. Constrained high-speed sessions are a separate path and must not be assumed compatible with still capture.
+- Camera1 compatibility is a separate milestone. If pre-shutter buffering cannot be maintained without interrupting capture, expose a clearly labeled post-shutter-only fallback or mark the full Live Photo mode unavailable. Never pretend it contains pre-shutter frames.
+- Pair the still and clip using stable media identifiers/metadata, preserve orientation/timestamps, and clean up partial media if either side fails.
+- No fake FPS through frame duplication/interpolation. Any future interpolation is a separate, clearly labeled computational feature.
+
+**Exit gate:** verify the requested resolution/FPS combination on a real camera session, sustain the clip without material frame drops or thermal throttling, capture a correctly paired still, and verify the pre-/post-shutter window on Camera2 and the declared Camera1 fallback.
 
 ### Phase 4: Tracker stabilizer
 Implement a standalone processing module:
@@ -153,7 +171,8 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
 - SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
 - Encoder selection validates both frame dimensions and source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
-- `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, video output sizes, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
+- `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, normal AE FPS ranges, per-video-size minimum frame durations, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
+- `CaptureFpsSelector` provides a JVM-tested preflight policy that intersects camera FPS ranges, configured-stream duration caps and encoder maximum FPS. It reports preview update pacing separately from encoded capture FPS; it is not wired into the live recording controller yet.
 - Settings > Video > Device capabilities opens an on-device report. QHD/120 is presented only as a camera + H.264 encoder preflight candidate; it is not marked Native until a real constrained high-speed session and sustained recording pass.
 - `AdaptiveProcessingBudget` samples available RAM, app memory class, low-RAM status and thermal state before offline stabilization. It selects a 320×240, 480×360 or 640×480 tracking ceiling, permits one queued heavy task per workflow, and blocks when memory or thermal status is unsafe.
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
@@ -168,8 +187,10 @@ This run passed the capability/adaptive-runtime static checks, all 20 JVM tests,
 - No live stabilization path is connected to Camera1 or Camera2 preview/recording.
 - QHD/120 has only a camera/encoder preflight probe; no constrained high-speed capture session or physical recording test is implemented.
 - AI telephoto and tiled 12K super-resolution models/runtime are not included.
+- Live Photo has been added as a planned feature in Phase 3A and the workflow doc; no still+motion capture or pre-shutter buffer is implemented yet.
 - The full viewfinder redesign remains open; the capability report and post-recording stabilization action are available in video settings.
-- The capability registry is a metadata/preflight inventory, not a completed camera session validator. High-speed candidates still require a constrained Camera2 session, compatible encoder configuration and sustained capture testing.
+- The capability registry is a metadata/preflight inventory, not a completed camera session validator. Standard AE FPS ranges and per-size stream duration are now inventoried; high-speed candidates still require a constrained Camera2 session, compatible encoder configuration and sustained capture testing.
+- `CaptureFpsSelector` is implemented and unit-tested as a pure policy, but the camera capture controller does not yet apply its selection. Live Photo itself is planned, not implemented.
 - Adaptive runtime is an initial entry-time RAM/thermal guard and tracking-resolution selector. It is not yet a process-wide scheduler, thermal callback controller, resumable job queue, or GPU/NNAPI execution manager.
 - No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
 
