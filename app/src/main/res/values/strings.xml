@@ -1125,5 +1125,13 @@
     <string name="camgos_eis_apply_failed">The camera could not apply the requested stabilization mode.</string>
     <string name="camgos_eis_enabled">Video stabilization requested.</string>
     <string name="camgos_eis_disabled">Video stabilization turned off.</string>
-    <color name="camgos_stabilizer_active">#A9C5B4</color>
+    <string name="camgos_eis_unavailable_high_speed">Live stabilization is unavailable in this high-speed mode. Long press to stabilize a saved video.</string>
+    <string name="camgos_eis_long_press_hint">Long press to stabilize a saved video.</string>
+    <string name="camgos_header_photo_mode">Photo mode</string>
+    <string name="camgos_header_video_eis_on">Video mode, stabilization on</string>
+    <string name="camgos_header_video_eis_off">Video mode, stabilization off</string>
+    <string name="camgos_header_video_eis_unavailable">Video mode, hardware stabilization unavailable</string>
+    <string name="camgos_header_high_speed_video">High-speed video, hardware stabilization unavailable</string>
+    <string name="camgos_header_recording_stabilized">Recording, stabilization on</string>
+    <string name="camgos_header_recording_unstabilized">Recording, stabilization off</string>
 </resources>

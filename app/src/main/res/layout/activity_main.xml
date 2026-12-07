@@ -12,6 +12,62 @@
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         />
+
+    <View
+        android:id="@+id/camgos_viewfinder_top_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="104dp"
+        android:layout_alignParentTop="true"
+        android:background="@drawable/camgos_viewfinder_top_scrim"
+        android:clickable="false"
+        android:importantForAccessibility="no"
+        />
+
+    <View
+        android:id="@+id/camgos_viewfinder_bottom_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="168dp"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/camgos_viewfinder_bottom_scrim"
+        android:clickable="false"
+        android:importantForAccessibility="no"
+        />
+
+    <LinearLayout
+        android:id="@+id/camgos_viewfinder_header"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="18dp"
+        android:orientation="vertical"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/camgos_text_primary"
+            android:textSize="16sp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            />
+
+        <TextView
+            android:id="@+id/camgos_viewfinder_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/camgos_header_photo_mode"
+            android:textColor="@color/camgos_text_secondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            />
+    </LinearLayout>
     
     <ImageButton
         android:id="@+id/take_photo"
@@ -36,7 +92,7 @@
         app:srcCompat="@drawable/switch_camera"
         android:stateListAnimator="@animator/button_animation"
         android:onClick="clickedSwitchCamera"
-        android:background="@drawable/circle_background"
+        android:background="@drawable/camgos_control_surface"
         />
 
     <ImageButton

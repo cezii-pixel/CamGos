@@ -3289,6 +3289,18 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 Log.d(TAG, "video_high_speed?: " + video_high_speed);
         }
 
+        // Constrained high-speed sessions do not share the normal EIS contract.
+        // Keep the saved Auto preference for standard video, but clear the
+        // hardware request before a high-speed capture session is created.
+        if( is_video && video_high_speed && supports_video_stabilization ) {
+            try {
+                camera_controller.setVideoStabilization(false);
+            }
+            catch(RuntimeException e) {
+                Log.w(TAG, "Unable to clear EIS request for high-speed video", e);
+            }
+        }
+
         if( is_video && video_high_speed && supports_iso_range && is_manual_iso ) {
             if( MyDebug.LOG )
                 Log.d(TAG, "manual mode not supported for video_high_speed");
@@ -9148,7 +9160,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
      */
     public boolean setVideoStabilizationEnabled(boolean enabled) {
         if (camera_controller == null || !is_video
-                || !supports_video_stabilization || isVideoRecording()) {
+                || video_high_speed || !supports_video_stabilization || isVideoRecording()) {
             return false;
         }
         try {

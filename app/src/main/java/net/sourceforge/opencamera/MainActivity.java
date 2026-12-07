@@ -535,6 +535,24 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             }
         });
 
+        // Short press toggles hardware EIS. Long press opens the separate
+        // post-recording processor, keeping both workflows discoverable.
+        View camGosStabilizerButton = findViewById(R.id.camgos_stabilizer);
+        camGosStabilizerButton.setOnLongClickListener(v -> {
+            if( !allowLongPress() ) {
+                return false;
+            }
+            if (preview != null && preview.isVideoRecording()) {
+                android.widget.Toast.makeText(this,
+                        R.string.camgos_eis_locked_during_recording,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            startActivity(new Intent(this,
+                    net.sourceforge.opencamera.camgos.ui.OfflineVideoStabilizationActivity.class));
+            return true;
+        });
+
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after setting long click listeners: " + (System.currentTimeMillis() - debug_time));
 
@@ -2407,6 +2425,12 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
+        if (preview.isVideoHighSpeed()) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_eis_unavailable_high_speed,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (!preview.supportsVideoStabilization()) {
             android.widget.Toast.makeText(this,
                     R.string.camgos_eis_hardware_unavailable,
@@ -2446,18 +2470,40 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             return;
         }
         boolean inVideoMode = preview != null && preview.isVideo();
+        TextView modeStatus = findViewById(R.id.camgos_viewfinder_mode);
         int targetVisibility = inVideoMode ? View.VISIBLE : View.GONE;
         boolean visibilityChanged = control.getVisibility() != targetVisibility;
         if (visibilityChanged) {
             control.setVisibility(targetVisibility);
         }
         if (!inVideoMode) {
+            if (modeStatus != null) {
+                modeStatus.setText(R.string.camgos_header_photo_mode);
+            }
             return;
         }
 
-        boolean supported = preview.supportsVideoStabilization();
+        boolean cameraSupportsEis = preview.supportsVideoStabilization();
+        boolean highSpeed = preview.isVideoHighSpeed();
+        boolean supported = cameraSupportsEis && !highSpeed;
         boolean enabled = supported && preview.isVideoStabilizationActive();
         boolean recording = preview.isVideoRecording();
+
+        if (modeStatus != null) {
+            if (highSpeed) {
+                modeStatus.setText(R.string.camgos_header_high_speed_video);
+            } else if (!cameraSupportsEis) {
+                modeStatus.setText(R.string.camgos_header_video_eis_unavailable);
+            } else if (recording) {
+                modeStatus.setText(enabled
+                        ? R.string.camgos_header_recording_stabilized
+                        : R.string.camgos_header_recording_unstabilized);
+            } else {
+                modeStatus.setText(enabled
+                        ? R.string.camgos_header_video_eis_on
+                        : R.string.camgos_header_video_eis_off);
+            }
+        }
         control.setImageResource(R.drawable.ic_camgos_stabilizer);
         if (supported) {
             control.setColorFilter(getResources().getColor(
@@ -2468,6 +2514,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             String description = getString(enabled
                     ? R.string.camgos_eis_accessibility_on
                     : R.string.camgos_eis_accessibility_off);
+            description += " " + getString(R.string.camgos_eis_long_press_hint);
             if (recording) {
                 description += " " + getString(R.string.camgos_eis_locked_during_recording);
             }
@@ -2476,8 +2523,10 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         else {
             control.setColorFilter(getResources().getColor(R.color.camgos_text_secondary));
             control.setBackgroundResource(R.drawable.camgos_control_surface);
-            control.setContentDescription(getString(
-                    R.string.camgos_eis_accessibility_unavailable));
+            control.setContentDescription(getString(highSpeed
+                    ? R.string.camgos_eis_unavailable_high_speed
+                    : R.string.camgos_eis_accessibility_unavailable)
+                    + " " + getString(R.string.camgos_eis_long_press_hint));
         }
         control.setAlpha(recording ? 0.62f : 1.0f);
         control.setEnabled(true);

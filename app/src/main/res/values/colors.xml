@@ -16,4 +16,6 @@
     <color name="camgos_text_secondary">#A6ABB2</color>
     <color name="camgos_accent">#D7D9DC</color>
     <color name="camgos_record">#D94B4B</color>
+    <color name="camgos_stabilizer_active">#D7D9DC</color>
+    <color name="camgos_scrim_edge">#E80A0C0F</color>
 </resources>

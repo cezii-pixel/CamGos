@@ -89,6 +89,16 @@ QHD/120 FPS is available natively only where the sensor/ISP, camera stream confi
 
 **Exit gate:** verify the requested resolution/FPS combination on a real camera session, sustain the clip without material frame drops or thermal throttling, capture a correctly paired still, and verify the pre-/post-shutter window on Camera2 and the declared Camera1 fallback.
 
+### Phase 3B: Viewfinder stabilization controls
+
+- Keep hardware EIS enabled by default on fresh installs when the active camera advertises support. Preserve the user's explicit Off choice.
+- Expose an in-viewfinder Video-mode control with a confirmed state read-back, a locked state while recording, and a clear unavailable state for constrained high-speed capture.
+- Short press toggles hardware EIS before a recording session. Long press opens the existing-video offline stabilizer.
+- EIS in a future Live Photo motion stream must be requested only after the complete preview/encoder/still stream combination is validated.
+- Keep software optical-flow stabilization separate. It remains deferred until a real-time frame source, scheduler, warp path and device measurements exist.
+
+**Exit gate:** EIS state is correct on Camera1 and Camera2, survives camera reopen, is off in unsupported high-speed sessions, and never claims live software stabilization. Physical-device validation remains required.
+
 ### Phase 4: Tracker stabilizer
 Implement a standalone processing module:
 1. Timestamped frame input.

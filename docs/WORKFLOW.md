@@ -11,6 +11,16 @@ This document defines the intended capture flow for the camera app. It is an imp
 5. Read display refresh rate separately. It is presentation metadata for preview pacing, not a camera capability.
 6. Refresh resource information before expensive work: available RAM, app memory class, low-RAM state and thermal state.
 
+## 1A. Video stabilization behavior
+
+- Fresh installs request hardware EIS by default when the active camera advertises it. An explicit user choice to turn EIS off is preserved.
+- A compact stabilizer control lives on the camera viewfinder in Video mode. Short press toggles EIS before recording; long press opens the offline stabilizer for a saved clip.
+- The control reads back the camera controller's applied state. A stored preference alone is not displayed as proof that EIS is active.
+- The toggle is locked during recording because the Camera2 stabilization request may be a session-level setting.
+- Constrained high-speed video is treated separately. CamGo clears the EIS request before that session and labels hardware stabilization unavailable; it does not leave a misleading active indicator.
+- Hardware EIS is distinct from CamGo's deferred software optical-flow stabilizer. The offline processor remains an export workflow, not live stabilization.
+- Live Photo is not implemented yet. When added, its motion session must request EIS only after the actual preview + encoder + still-output combination is validated; Camera1 and high-speed fallback must be labeled honestly.
+
 ## 2. Choose a capture mode and frame rate
 
 For a chosen resolution, the preflight selection is the intersection of:

@@ -22,21 +22,38 @@ Avoid heavy gradients, decorative cards, oversized buttons, neon colors, and exc
 
 ## Viewfinder layout
 
-- Viewfinder occupies the largest possible area.
-- Top row: camera/lens status, flash, timer, settings.
-- Side/compact overlays: exposure, focus, white balance, stabilization state.
-- Bottom mode rail: Photo, Video, Portrait/Depth where supported, Pro.
-- Primary shutter centered; camera switch and gallery at either side.
-- Zoom selector uses only verified lens/zoom states and clearly labels digital/AI zoom.
-- Pro controls expand into a compact tray rather than permanently cluttering the viewfinder.
+The camera viewfinder is the product surface, not a background for a generic
+control dashboard. Keep the sensor image dominant and let the controls sit
+quietly at the edges.
+
+- A restrained top fade supports the CamGo’s wordmark and current capture state.
+- A lower fade protects the shutter and mode controls against bright scenes.
+- The right-side control rail uses compact graphite surfaces, consistent 52dp
+  targets and a neutral active treatment.
+- The primary shutter remains the only oversized control. Camera switch,
+  gallery, settings and stabilizer controls stay secondary.
+- The stabilizer icon appears only in Video mode. A short press toggles the
+  camera's advertised hardware EIS before recording. The current state is
+  mirrored in the viewfinder label and accessible description.
+- A long press on the stabilizer opens the offline stabilizer for an existing
+  video. The original file remains untouched.
+- While recording, the EIS setting is read-only. High-speed capture reports
+  that hardware EIS is unavailable for that mode instead of displaying a false
+  active state.
+- The UI uses no heavy blur, permanent card grid, animated decoration or
+  high-cost overlays. It remains usable on API 23 and lower-memory devices.
 
 ## Interaction
 
-- Controls must be thumb reachable.
+- Controls must be thumb reachable and maintain 48dp touch targets where
+  practical.
 - Active states must be obvious without relying only on color.
 - Taps and transitions should be fast and restrained.
 - Avoid blocking dialogs during capture.
 - Show a concise explanation when a requested mode is deferred or emulated.
+- A stabilizer request is not proof that every resolution/FPS session supports
+  EIS. High-speed mode is explicitly handled as unavailable until a compatible
+  session is implemented and device-verified.
 
 ## Accessibility and legacy performance
 
@@ -77,4 +94,9 @@ The video settings entry **Stabilize a recorded video** opens a focused task scr
 - The source and destination use Android's Storage Access Framework. File copying and codec work happen on a background executor.
 - Failure messages name the actual limitation, such as an unsupported YUV codec path or insufficient memory, and leave the original file unchanged.
 
-The screen exposes the **offline** workflow only. Live stabilization controls must not be shown until a camera frame source and real-time warp path are implemented and measured.
+The offline screen exposes post-recording visual stabilization only. The viewfinder
+control above toggles the camera's advertised hardware EIS. Software optical-flow
+stabilization is a separate deferred feature and must not be presented as a live
+control until its real-time frame path is integrated and measured. Live Photo is
+still planned, not shipped; its future motion stream must inherit EIS only when
+the combined preview, encoder and still-output session is validated.
