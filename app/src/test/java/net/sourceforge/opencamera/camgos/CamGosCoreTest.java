@@ -598,6 +598,15 @@ public class CamGosCoreTest {
     }
 
     @Test
+    public void livePhotoRejectsPostWindowTimestampOverflow() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
+        long shutter = Long.MAX_VALUE - 100L;
+        assertTrue(buffer.addSample(new byte[]{1}, shutter - 10L, true));
+
+        assertNull(buffer.beginCapture(shutter, 10L, 200L));
+    }
+
+    @Test
     public void livePhotoAbortClearsTheActiveAndRollingWindow() {
         LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
         assertTrue(buffer.addSample(new byte[]{1}, 1_000_000L, true));
