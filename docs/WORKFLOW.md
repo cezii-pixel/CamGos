@@ -131,9 +131,9 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 ## 7. Current implementation status
 
 - Implemented: capability report reads Camera2 standard AE FPS ranges, per-video-size output minimum frame duration estimates, high-speed profiles, encoder declarations and device resource data.
-- Implemented: `CaptureFpsSelector` exact-range policy is wired into standard Camera2 H.264 video-profile preparation. It combines preview + recorder output durations with exact encoder-size FPS support, then applies the matching camera-advertised AE range and target cadence. Panel refresh remains independent from saved capture FPS.
-- Unit tests: the FPS suite covers display/capture separation, stream and encoder ceilings, unknown metadata, and preservation of the original advertised AE range while selecting a lower effective cadence. The complete Gradle JVM unit-test task passed in CI run #22.
-- Passed in CI run #22: the JVM unit-test task, all static workflow checks, debug APK assembly, and package identity verification.
+- Implemented: `CaptureFpsSelector` active policy is wired into standard Camera2 H.264 video-profile preparation. It combines preview + recorder output durations with exact encoder-size FPS support, then chooses only a complete camera-advertised AE range whose maximum fits both limits. It rejects wider AE ranges rather than inventing a clipped one. Panel refresh remains independent from saved capture FPS.
+- Unit tests: the FPS suite covers display/capture separation, stream and encoder ceilings, unknown metadata, rejection of a wider AE range, and selection of a separate full advertised range that fits the limits. The complete Gradle JVM unit-test task passed in CI run #23.
+- Passed in CI run #23: the JVM unit-test task, all static workflow checks, debug APK assembly, and package identity verification. A later exact-range safety refinement is queued for CI run #24.
 - Partially integrated: automatic FPS selection is connected to the standard Camera2 video profile and AE request path when stream and encoder metadata are complete. Camera1 and unknown-metadata fallbacks retain the original CamcorderProfile. Physical-device cadence and thermal validation remain outstanding.
 - Not implemented: Live Photo ring buffer, pre-/post-shutter capture, paired still/clip media indexing, Camera1 fallback and Camera2 concurrent still/video session.
 - Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality.
