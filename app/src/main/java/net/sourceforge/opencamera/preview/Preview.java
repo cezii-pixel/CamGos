@@ -9135,11 +9135,6 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         return is_video;
     }
 
-    /** Whether the active camera advertises hardware/ISP video stabilization. */
-    public boolean supportsVideoStabilization() {
-        return supports_video_stabilization;
-    }
-
     /** Returns the stabilization request currently held by the camera controller. */
     public boolean isVideoStabilizationActive() {
         if (camera_controller == null || !supports_video_stabilization) {
