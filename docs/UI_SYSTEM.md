@@ -45,8 +45,8 @@ quietly at the edges.
 
 ## Capture format indicator
 
-- In Video mode, show the selected output dimensions and video FPS beneath the mode and stabilization state.
-- Read the value from the active `VideoProfile`, not from display refresh metadata.
+- In Video mode, show the selected output dimensions and configured video-profile FPS target beneath the mode and stabilization state.
+- Read the value from the active `VideoProfile`, not from display refresh metadata. This is the requested profile target, not a capture-timestamp measurement; Auto Exposure may deliver a lower cadence within the selected AE range.
 - Hide the line in Photo mode and when the camera has no valid video profile.
 - Refresh it after camera setup, switching Photo/Video mode, and recording start/stop.
 
@@ -81,7 +81,7 @@ The report labels QHD/120 information as a **preflight candidate** only. It expl
 
 ## Live Photo and FPS presentation
 
-- Show a compact **Live Photo** toggle adjacent to the photo capture controls, with a clear active indicator and concise status while the rolling buffer is warming up.
+- When Live Photo is implemented, show a compact toggle adjacent to photo capture controls, with a clear active indicator and status while the rolling buffer warms up. Do not render the toggle before the ring buffer and paired still/motion capture path are shipped.
 - The still remains the primary image at the highest supported photo size. The paired motion segment uses a separately selected HD video resolution and the highest validated camera/encoder frame rate for that resolution.
 - Display capture rate and screen refresh as different facts. Do not label a 60 Hz screen as a 60 FPS camera. Example: on a device with 720p30 capture, show **720p · 30 FPS** even if its display refresh is 60 Hz.
 - A mode that trades 1080p for 720p to obtain a higher FPS must communicate the resolution change before capture. Default priority is image quality, not maximum number at any cost.
