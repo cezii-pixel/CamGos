@@ -2694,6 +2694,20 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             pendingLivePhotoStillUri = stillUri;
             pendingLivePhotoStillDate = captureDate;
             maybeWritePendingLivePhotoPair();
+            updateCamGosLivePhotoUi();
+        });
+    }
+
+    /** Called when the primary still could not be committed to storage. */
+    public void onCamGosLivePhotoStillSaveFailed() {
+        runOnUiThread(() -> {
+            clearPendingLivePhotoPair();
+            if (preview != null && preview.isCamGosLivePhotoEnabled()) {
+                android.widget.Toast.makeText(MainActivity.this,
+                        R.string.camgos_live_photo_still_failed,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+            updateCamGosLivePhotoUi();
         });
     }
 
