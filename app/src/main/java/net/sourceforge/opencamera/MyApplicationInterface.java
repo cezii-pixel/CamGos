@@ -2431,6 +2431,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
             }
             main_activity.getMainUI().setPauseVideoContentDescription();
         }
+        main_activity.updateCamGosStabilizerUi();
         if( main_activity.getPreview().supportsPhotoVideoRecording() && this.usePhotoVideoRecording() ) {
             if( !( main_activity.getMainUI().inImmersiveMode() && main_activity.usingKitKatImmersiveModeEverything() ) ) {
                 View takePhotoVideoButton = main_activity.findViewById(R.id.take_photo_when_video_recording);
@@ -2480,6 +2481,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         takePhotoVideoButton.setVisibility(View.GONE);
         main_activity.getMainUI().setPauseVideoContentDescription(); // just to be safe
         main_activity.getMainUI().destroyPopup(); // as the available popup options change while recording video
+        main_activity.updateCamGosStabilizerUi();
         if( main_activity.getMainUI().isExposureUIOpen() ) {
             if( MyDebug.LOG )
                 Log.d(TAG, "need to update exposure UI for stop video recording");
