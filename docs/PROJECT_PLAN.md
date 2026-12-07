@@ -172,13 +172,15 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
 - Encoder selection validates both frame dimensions and source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
 - `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, normal AE FPS ranges, per-video-size minimum frame durations, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
-- `CaptureFpsSelector` provides a JVM-tested preflight policy that intersects camera FPS ranges, configured-stream duration caps and encoder maximum FPS. It reports preview update pacing separately from encoded capture FPS; it is not wired into the live recording controller yet.
+- `CaptureFpsSelector` provides a preflight policy that intersects camera FPS ranges, configured-stream duration caps and encoder maximum FPS. It reports preview update pacing separately from encoded capture FPS; it is not wired into the live recording controller yet. Six FPS-selector tests passed in CI run #16.
 - Settings > Video > Device capabilities opens an on-device report. QHD/120 is presented only as a camera + H.264 encoder preflight candidate; it is not marked Native until a real constrained high-speed session and sustained recording pass.
 - `AdaptiveProcessingBudget` samples available RAM, app memory class, low-RAM status and thermal state before offline stabilization. It selects a 320×240, 480×360 or 640×480 tracking ceiling, permits one queued heavy task per workflow, and blocks when memory or thermal status is unsafe.
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
 - `FeatureExecutionPlanner` no longer infers live AI telephoto, 12K super-resolution, frame interpolation or live stabilization from GPU/NPU/RAM alone; unfinished runtimes return UNSUPPORTED.
 
-CI evidence (run #14): https://github.com/cezii-pixel/CamGos/actions/runs/47670671821
+CI evidence (run #16): https://github.com/cezii-pixel/CamGos/actions/runs/47759403624
+
+Run #16 passed the expanded 26 JVM unit tests, including six FPS-selection tests. APK assembly and identity verification are still in progress at the time of this update.
 
 This run passed the capability/adaptive-runtime static checks, all 20 JVM tests, debug APK assembly, and package identity verification. It is a CI build result, not a physical-device validation.
 
