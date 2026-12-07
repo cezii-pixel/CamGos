@@ -4454,7 +4454,8 @@ public class CameraController2 extends CameraController {
 
     @Override
     public void setPreviewFpsRange(int min, int max, int targetFps) {
-        if (targetFps <= 0 || targetFps < min / 1000 || targetFps > max / 1000) {
+        long targetMilliFps = (long) targetFps * 1000L;
+        if (targetFps <= 0 || targetMilliFps < min || targetMilliFps > max) {
             setPreviewFpsRange(min, max);
             return;
         }
