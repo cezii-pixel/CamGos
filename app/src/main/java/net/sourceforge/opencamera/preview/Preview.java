@@ -9123,6 +9123,44 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         return is_video;
     }
 
+    /** Whether the active camera advertises hardware/ISP video stabilization. */
+    public boolean supportsVideoStabilization() {
+        return supports_video_stabilization;
+    }
+
+    /** Returns the stabilization request currently held by the camera controller. */
+    public boolean isVideoStabilizationActive() {
+        if (camera_controller == null || !supports_video_stabilization) {
+            return false;
+        }
+        try {
+            return camera_controller.getVideoStabilization();
+        }
+        catch (RuntimeException e) {
+            Log.e(TAG, "Unable to read video stabilization state", e);
+            return false;
+        }
+    }
+
+    /**
+     * Applies EIS before recording starts. Camera2 devices may treat this as a
+     * session parameter, so changing it during an active recording is rejected.
+     */
+    public boolean setVideoStabilizationEnabled(boolean enabled) {
+        if (camera_controller == null || !is_video
+                || !supports_video_stabilization || isVideoRecording()) {
+            return false;
+        }
+        try {
+            camera_controller.setVideoStabilization(enabled);
+            return camera_controller.getVideoStabilization() == enabled;
+        }
+        catch (RuntimeException e) {
+            Log.e(TAG, "Unable to apply video stabilization", e);
+            return false;
+        }
+    }
+
     public boolean isVideoRecording() {
         return video_recorder != null && video_start_time_set;
     }
