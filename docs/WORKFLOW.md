@@ -21,6 +21,14 @@ This document defines the intended capture flow for the camera app. It is an imp
 - Hardware EIS is distinct from CamGo's deferred software optical-flow stabilizer. The offline processor remains an export workflow, not live stabilization.
 - Live Photo is not implemented yet. When added, its motion session must request EIS only after the actual preview + encoder + still-output combination is validated; Camera1 and high-speed fallback must be labeled honestly.
 
+## 1B. Active automatic FPS selection
+
+- Standard Camera2 video sessions now calculate a capture ceiling from the currently configured preview output duration, the chosen MediaRecorder output duration, and an exact H.264 encoder size/rate query.
+- The selector uses the camera's reported AE ranges. The requested range remains the exact original range advertised by the camera; the selected capture cadence is separately capped by stream duration and encoder support.
+- The selected FPS is applied to the active VideoProfile and to the Camera2 AE request before recording, using the matching advertised range and a target sensor frame duration.
+- The policy runs only for standard Camera2 H.264 video with complete stream and encoder metadata. Camera1, unknown stream durations, extensions, explicit manual FPS, timelapse/slow motion, and constrained high-speed sessions keep their existing behavior.
+- This is a real request-path integration, not proof of sustained hardware output. Device capture timestamps, dropped frames, session failures, and thermal behavior still require physical-device validation.
+
 ## 2. Choose a capture mode and frame rate
 
 For a chosen resolution, the preflight selection is the intersection of:
@@ -123,9 +131,9 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 ## 7. Current implementation status
 
 - Implemented: capability report reads Camera2 standard AE FPS ranges, per-video-size output minimum frame duration estimates, high-speed profiles, encoder declarations and device resource data.
-- Implemented: `CaptureFpsSelector` pure-Java preflight policy intersects camera FPS ranges, a configured-stream duration ceiling and an encoder FPS ceiling; panel refresh is returned separately for preview pacing.
-- Unit tests added: cases proving that a 60 Hz panel cannot turn 30 FPS camera capture into 60 FPS, that 90 FPS capture is not capped by a 60 Hz panel, and that encoder/stream limits cap the selected mode. The six FPS policy cases passed in CI run #16, bringing the JVM suite to 26 passing tests.
+- Implemented: `CaptureFpsSelector` exact-range policy is wired into standard Camera2 H.264 video-profile preparation. It combines preview + recorder output durations with exact encoder-size FPS support, then applies the matching camera-advertised AE range and target cadence. Panel refresh remains independent from saved capture FPS.
+- Unit tests: the FPS suite covers display/capture separation, stream and encoder ceilings, unknown metadata, and preservation of an advertised AE range while selecting a lower effective cadence. The latest CI run will determine the updated passing test count.
 - Passed in CI run #16: 26 JVM tests, including all six FPS selector cases; the debug APK assembled and package identity verified.
-- Not yet integrated: FPS selection is not connected to the active Camera1/Camera2 recording controllers.
+- Partially integrated: automatic FPS selection is connected to the standard Camera2 video profile and AE request path when stream and encoder metadata are complete. Camera1 and unknown-metadata fallbacks retain the original CamcorderProfile. Physical-device cadence and thermal validation remain outstanding.
 - Not implemented: Live Photo ring buffer, pre-/post-shutter capture, paired still/clip media indexing, Camera1 fallback and Camera2 concurrent still/video session.
 - Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality.
