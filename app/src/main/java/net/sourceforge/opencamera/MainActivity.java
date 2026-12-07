@@ -2401,6 +2401,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         this.getApplicationInterface().getDrawPreview().setDimPreview(true);
         this.preview.switchVideo(false, true);
         switchVideoButton.setEnabled(true);
+        updateCamGosStabilizerUi();
 
         mainUI.setTakePhotoIcon();
         mainUI.setPopupIcon(); // needed as turning to video mode or back can turn flash mode off or back on
@@ -2471,6 +2472,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
         boolean inVideoMode = preview != null && preview.isVideo();
         TextView modeStatus = findViewById(R.id.camgos_viewfinder_mode);
+        TextView captureFormat = findViewById(R.id.camgos_viewfinder_capture_format);
         int targetVisibility = inVideoMode ? View.VISIBLE : View.GONE;
         boolean visibilityChanged = control.getVisibility() != targetVisibility;
         if (visibilityChanged) {
@@ -2479,6 +2481,9 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if (!inVideoMode) {
             if (modeStatus != null) {
                 modeStatus.setText(R.string.camgos_header_photo_mode);
+            }
+            if (captureFormat != null) {
+                captureFormat.setVisibility(View.GONE);
             }
             return;
         }
@@ -2530,6 +2535,19 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
         control.setAlpha(recording ? 0.62f : 1.0f);
         control.setEnabled(true);
+
+        if (captureFormat != null) {
+            net.sourceforge.opencamera.preview.VideoProfile profile = preview.getVideoProfile();
+            if (profile.videoFrameWidth > 0 && profile.videoFrameHeight > 0
+                    && profile.videoFrameRate > 0) {
+                captureFormat.setText(getString(R.string.camgos_header_capture_format,
+                        profile.videoFrameWidth, profile.videoFrameHeight,
+                        profile.videoFrameRate));
+                captureFormat.setVisibility(View.VISIBLE);
+            } else {
+                captureFormat.setVisibility(View.GONE);
+            }
+        }
 
         if (visibilityChanged && mainUI != null) {
             control.post(() -> {
@@ -5480,6 +5498,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             Log.d(TAG, "cameraSetup: total time for cameraSetup: " + (System.currentTimeMillis() - debug_time));
 
         this.getApplicationInterface().getDrawPreview().setDimPreview(false);
+        updateCamGosStabilizerUi();
 
         if( push_switched_camera ) {
             push_switched_camera = false;
