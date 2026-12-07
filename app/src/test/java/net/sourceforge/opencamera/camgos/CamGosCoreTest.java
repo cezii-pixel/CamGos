@@ -647,6 +647,20 @@ public class CamGosCoreTest {
     }
 
     @Test
+    public void livePhotoReadinessRequiresWarmKeyframeWindowAndNoPendingCapture() {
+        LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 4096L);
+        assertFalse(buffer.isReadyForPreRoll(1_500_000L));
+        assertTrue(buffer.addSample(new byte[]{1}, 0L, true));
+        assertTrue(buffer.addSample(new byte[]{2}, 1_000_000L, false));
+        assertFalse(buffer.isReadyForPreRoll(1_500_000L));
+        assertTrue(buffer.addSample(new byte[]{3}, 1_500_000L, false));
+        assertTrue(buffer.isReadyForPreRoll(1_500_000L));
+
+        assertNotNull(buffer.beginCapture(1_500_000L, 1_500_000L, 1_000_000L));
+        assertFalse(buffer.isReadyForPreRoll(1_500_000L));
+    }
+
+    @Test
     public void livePhotoAbortClearsTheActiveAndRollingWindow() {
         LivePhotoSampleBuffer buffer = new LivePhotoSampleBuffer(5_000_000L, 1024L);
         assertTrue(buffer.addSample(new byte[]{1}, 1_000_000L, true));
