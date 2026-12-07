@@ -19,7 +19,7 @@ This document defines the intended capture flow for the camera app. It is an imp
 - The toggle is locked during recording because the Camera2 stabilization request may be a session-level setting.
 - Constrained high-speed video is treated separately. CamGo clears the EIS request before that session and labels hardware stabilization unavailable; it does not leave a misleading active indicator.
 - Hardware EIS is distinct from CamGo's deferred software optical-flow stabilizer. The offline processor remains an export workflow, not live stabilization.
-- Live Photo is not implemented yet. When added, its motion session must request EIS only after the actual preview + encoder + still-output combination is validated; Camera1 and high-speed fallback must be labeled honestly.
+- Live Photo is not camera-integrated yet. A bounded encoded-sample buffer foundation now exists in `LivePhotoSampleBuffer`; it handles keyframe-aligned pre-roll and bounded post-roll collection. The Camera2 encoder surface, still-output session, muxer, paired media save and Camera1 fallback are still outstanding. EIS may be requested only after the actual preview + encoder + still-output combination is validated.
 
 ## 1B. Active automatic FPS selection
 
@@ -135,5 +135,6 @@ Never call a post-shutter-only clip a full pre-/post-shutter Live Photo.
 - Unit tests: the FPS suite covers display/capture separation, stream and encoder ceilings, unknown metadata, rejection of wider AE ranges, and selection of a separate full advertised range that fits the limits. The Gradle JVM unit-test task passed in CI run #25.
 - Passed in CI run #25: the JVM unit-test task, all static workflow checks, debug APK assembly, package identity verification, and artifact upload.
 - Partially integrated: automatic FPS selection is connected to the standard Camera2 video profile and AE request path when stream and encoder metadata are complete. Camera1 and unknown-metadata fallbacks retain the original CamcorderProfile. Physical-device cadence and thermal validation remain outstanding.
-- Not implemented: Live Photo ring buffer, pre-/post-shutter capture, paired still/clip media indexing, Camera1 fallback and Camera2 concurrent still/video session.
-- Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality.
+- Implemented foundation only: `LivePhotoSampleBuffer` stores already-encoded samples within duration/byte budgets, trims only at GOP/keyframe boundaries, snapshots a keyframe-aligned pre-shutter window, collects post-shutter samples, and fails closed on memory-budget or timestamp violations. Seven JVM tests cover this behavior.
+- Not implemented/integrated: camera/MediaCodec sample producer, Camera2 preview+encoder+still session, MP4 muxing, still/clip media pairing, user-facing Live Photo toggle/state, audio option, Camera1 fallback and device capture validation.
+- Not device-verified: real camera FPS, simultaneous stream combinations, sustained frame cadence, audio sync, thermal behavior and Live Photo quality. The buffer tests use synthetic encoded samples, not camera-produced access units.
