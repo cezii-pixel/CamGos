@@ -466,6 +466,7 @@ public class MainUI {
                 buttons_permanent.add(main_activity.findViewById(R.id.gallery));
             }
             buttons_permanent.add(main_activity.findViewById(R.id.settings));
+            buttons_permanent.add(main_activity.findViewById(R.id.camgos_stabilizer));
             buttons_permanent.add(main_activity.findViewById(R.id.popup));
             buttons_permanent.add(main_activity.findViewById(R.id.exposure));
             //buttons_permanent.add(main_activity.findViewById(R.id.switch_video));
@@ -1100,6 +1101,7 @@ public class MainUI {
             resource = main_activity.getPreview().isVideo() ? R.drawable.take_photo : R.drawable.take_video;
             view.setImageResource(resource);
             view.setTag(resource); // for testing
+            main_activity.updateCamGosStabilizerUi();
         }
     }
 
