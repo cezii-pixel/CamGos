@@ -3665,6 +3665,13 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         }
     }
 
+    /** Called by ImageSaver when an eligible Live Photo still cannot be committed. */
+    public void onLivePhotoStillSaveFailed() {
+        if (main_activity != null) {
+            main_activity.onCamGosLivePhotoStillSaveFailed();
+        }
+    }
+
     @Override
     public boolean onPictureTaken(byte [] data, Date current_date, Location location) {
         if( MyDebug.LOG )
