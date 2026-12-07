@@ -166,6 +166,9 @@ jobs:
           grep -F "main_activity.updateCamGosStabilizerUi();" "$APP_INTERFACE"
           grep -F "exactFpsSelectionRetainsOriginalAdvertisedRangeWhenStreamCapsRate" "$TESTS"
           grep -F "exactFpsSelectionCanUseFullAdvertisedRangeWhenStreamAllowsIt" "$TESTS"
+          grep -F "exactFpsSelectionRejectsAdvertisedAeRangeWiderThanStreamLimit" "$TESTS"
+          grep -F "exactFpsSelectionRejectsAeRangeWiderThanEncoderLimit" "$TESTS"
+          grep -F "safeAdvertisedRanges" "$SELECTOR"
           grep -F "Active automatic FPS selection" "$WORKFLOW"
           grep -F "Active Camera2 FPS selection" "$PLAN"
 
@@ -195,3 +198,5 @@ jobs:
 # Rebuild marker: duplicate EIS accessor removed from integration branch.
 
 # Rebuild marker: validate exact milli-FPS range bounds.
+
+# Rebuild marker: require full advertised AE ranges to fit stream and encoder caps.
