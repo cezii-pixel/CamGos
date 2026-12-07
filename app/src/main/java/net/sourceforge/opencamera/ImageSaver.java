@@ -2199,13 +2199,16 @@ public class ImageSaver extends Thread {
         // A Live Photo companion is only paired after the still has been
         // committed to its final file/URI. HDR/bracketing/burst and capture
         // intents intentionally remain ordinary image workflows.
-        if (success && request.process_type == Request.ProcessType.NORMAL
+        if (request.process_type == Request.ProcessType.NORMAL
                 && request.jpeg_images.size() == 1
                 && !request.image_capture_intent
                 && !raw_only
-                && (picFile != null || saveUri != null)
                 && main_activity.getPreview().isCamGosLivePhotoEnabled()) {
-            applicationInterface.onLivePhotoStillSaved(picFile, saveUri, request.current_date);
+            if (success && (picFile != null || saveUri != null)) {
+                applicationInterface.onLivePhotoStillSaved(picFile, saveUri, request.current_date);
+            } else {
+                applicationInterface.onLivePhotoStillSaveFailed();
+            }
         }
 
         // I have received crashes where camera_controller was null - could perhaps happen if this thread was running just as the camera is closing?
