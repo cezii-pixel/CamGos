@@ -3658,8 +3658,8 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                     || reported[0] <= 0 || reported[1] < reported[0]) {
                 continue;
             }
-            int minFps = Math.round(reported[0] / 1000.0f);
-            int maxFps = Math.round(reported[1] / 1000.0f);
+            int minFps = (int) Math.ceil(reported[0] / 1000.0d);
+            int maxFps = (int) Math.floor(reported[1] / 1000.0d);
             if (minFps > 0 && maxFps >= minFps) {
                 cameraRanges.add(new CaptureFpsSelector.FpsRange(minFps, maxFps));
             }
