@@ -9362,10 +9362,9 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
 
             camera_controller.setLivePhotoCaptureCallback(sensorTimestampNs -> {
                 LivePhotoEncoder current = camgos_live_photo_encoder;
-                if (current != null && !current.onCameraShutterStarted(
-                        sensorTimestampNs, 1_500_000L, 1_500_000L)) {
-                    listener.onCaptureError(
-                            "Live Photo is not ready yet. Wait for the motion buffer to warm up.");
+                if (current != null) {
+                    current.onCameraShutterStarted(
+                            sensorTimestampNs, 1_500_000L, 1_500_000L);
                 }
             });
 
