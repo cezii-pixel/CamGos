@@ -4629,7 +4629,10 @@ public class CameraController2 extends CameraController {
             }
             live_photo_surface = surface;
             createCaptureSession(true, null, null, null, false);
-            return hasCaptureSession();
+            if (!hasCaptureSession()) {
+                throw new CameraControllerException();
+            }
+            return true;
         } catch (CameraControllerException | RuntimeException configurationError) {
             if (MyDebug.LOG) {
                 Log.w(TAG, "Live Photo stream combination was rejected; restoring normal preview",
