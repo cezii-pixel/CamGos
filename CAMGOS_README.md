@@ -41,11 +41,11 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 ## Verification
 
-The latest CI run on December 7, 2026 (run #16) passed all 26 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
+The latest CI run on December 7, 2026 (run #22) passed the JVM unit-test task, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact. The APK is a CI debug build, not a physical-device certification.
 
-[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47759403624)
+[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47767080611)
 
-The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The capability report now includes standard camera AE FPS ranges and per-size stream-duration estimates. The `CaptureFpsSelector` policy is covered by 26 passing JVM tests but is not yet connected to the live recording controller. See [CI run #16](https://github.com/cezii-pixel/CamGos/actions/runs/47759403624). Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
+The offline processor retains consecutive frames for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It also uses an entry-time RAM/thermal budget to choose a tracking working size or block unsafe work. The capability report includes normal camera AE FPS ranges and per-size stream-duration estimates. Automatic FPS selection is now connected to standard Camera2 H.264 video profiles when preview/recorder stream durations and exact encoder-size FPS metadata are available. The selected cadence is applied using the camera's original advertised AE range. Camera1 and unknown metadata remain on the existing CamcorderProfile path. The viewfinder now shows the selected video dimensions and FPS and refreshes the EIS state as recording starts/stops. See [CI run #22](https://github.com/cezii-pixel/CamGos/actions/runs/47767080611). The real cadence, dropped frames, codec/audio sync, thermal behavior and stabilization quality still require physical-device validation.
 
 ## Remaining work
 
