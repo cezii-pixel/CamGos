@@ -184,7 +184,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - Tracking workload bounded to a device-selected maximum working frame (320×240, 480×360, or 640×480) and fixed-grid feature candidate budget; translation is mapped back to original-frame pixels.
 - Motion path smoothing and crop estimate.
 - NV21 luma/chroma frame warper with automatic safe crop and a hard rejection when borders cannot be preserved.
-- CI run #25 passed the JVM unit-test task, assembled the current CamGo debug APK, and verified package ID, launcher label, and development version with Android build tools.
+- CI run #25 passed the JVM unit-test task, assembled the CamGo debug APK, and verified package ID, launcher label, and development version. The next CI run validates the bounded Live Photo sample-buffer foundation.
 - Post-recording stabilization workflow added to Settings > Video, with Storage Access Framework source/output selection, background processing, progress, and cancellation. The original video is kept unchanged.
 - Offline visual tracking now advances the previous-frame reference on every decoded frame, so the optical-flow estimator receives consecutive frames.
 - Export refuses an existing destination, uses a unique same-volume temporary file, and marks success only after final rename; a failed export cannot delete a pre-existing user file.
@@ -208,10 +208,10 @@ This run passed the capability/adaptive-runtime, active Camera2 FPS, viewfinder 
 - No live stabilization path is connected to Camera1 or Camera2 preview/recording.
 - QHD/120 has only a camera/encoder preflight probe; no constrained high-speed capture session or physical recording test is implemented.
 - AI telephoto and tiled 12K super-resolution models/runtime are not included.
-- Live Photo has been added as a planned feature in Phase 3A and the workflow doc; no still+motion capture or pre-shutter buffer is implemented yet.
+- Live Photo now has an isolated encoded-sample buffer foundation with keyframe-aligned pre-roll, bounded post-roll capture, monotonic timestamp checks, byte/duration limits and abort/failure handling. This is not yet fed by a camera encoder; no Camera2 multi-output session, still capture, muxing or paired gallery item is implemented.
 - The full viewfinder redesign remains open; the capability report and post-recording stabilization action are available in video settings.
 - The capability registry is a metadata/preflight inventory, not a completed camera session validator. Standard AE FPS ranges and per-size stream duration are now inventoried; high-speed candidates still require a constrained Camera2 session, compatible encoder configuration and sustained capture testing.
-- Automatic FPS is integrated only for standard Camera2 H.264 video with complete metadata. Camera1, unknown stream duration, extensions, manual FPS, slow-motion/timelapse and constrained high-speed remain on separate existing paths. Live Photo remains planned, not implemented.
+- Automatic FPS is integrated only for standard Camera2 H.264 video with complete metadata. Camera1, unknown stream duration, extensions, manual FPS, slow-motion/timelapse and constrained high-speed remain on separate existing paths. Live Photo's ring-buffer engine is unit-tested, but camera-session integration remains planned.
 - Adaptive runtime is an initial entry-time RAM/thermal guard and tracking-resolution selector. It is not yet a process-wide scheduler, thermal callback controller, resumable job queue, or GPU/NNAPI execution manager.
 - No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
 
