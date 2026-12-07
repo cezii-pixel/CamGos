@@ -209,9 +209,38 @@ jobs:
           grep -F "postWindowEndUs - captureStartUs > maxBufferedDurationUs" "$BUFFER"
           grep -F "Long.MAX_VALUE - postShutterDurationUs" "$BUFFER"
           grep -F "Implemented buffer foundation" "$ARCH"
-          grep -F "Implemented foundation only" "$WORKFLOW"
+          grep -F "Integrated, CI-built" "$WORKFLOW"
           grep -F "if (completedCapture != null)" "$BUFFER"
-          grep -F "Live Photo's ring-buffer engine is unit-tested" "$PLAN"
+          grep -F "Live Photo camera-session integration is now present" "$PLAN"
+
+      - name: Verify Live Photo viewfinder states and still-save recovery
+        run: |
+          CAMERA="app/src/main/java/net/sourceforge/opencamera/MainActivity.java"
+          APP_INTERFACE="app/src/main/java/net/sourceforge/opencamera/MyApplicationInterface.java"
+          IMAGE_SAVER="app/src/main/java/net/sourceforge/opencamera/ImageSaver.java"
+          STRINGS="app/src/main/res/values/strings.xml"
+          LAYOUT="app/src/main/res/layout/activity_main.xml"
+          MAIN_UI="app/src/main/java/net/sourceforge/opencamera/ui/MainUI.java"
+          GUI_PREFS="app/src/main/res/xml/preferences_sub_gui.xml"
+          STYLES="app/src/main/res/values/styles.xml"
+          WORKFLOW="docs/WORKFLOW.md"
+          grep -F "!getApplicationInterface().isImageCaptureIntent()" "$CAMERA"
+          grep -F "camgos_header_live_photo_capturing" "$CAMERA"
+          grep -F "camgos_header_live_photo_saving" "$CAMERA"
+          grep -F "control.setEnabled(available && !busy)" "$CAMERA"
+          grep -F "onCamGosLivePhotoStillSaveFailed" "$CAMERA"
+          grep -F "onLivePhotoStillSaveFailed" "$APP_INTERFACE"
+          grep -F "applicationInterface.onLivePhotoStillSaveFailed()" "$IMAGE_SAVER"
+          grep -F "camgos_live_photo_still_failed" "$STRINGS"
+          grep -F "camgos_live_photo_accessibility_capturing" "$STRINGS"
+          grep -F "camgos_live_photo_accessibility_saving" "$STRINGS"
+          grep -F "@dimen/onscreen_button_size" "$LAYOUT"
+          grep -F "android:background=\"@drawable/camgos_control_surface\"" "$LAYOUT"
+          grep -F "getString(PreferenceKeys.UIPlacementPreferenceKey, \"ui_right\")" "$MAIN_UI"
+          grep -F "android:defaultValue=\"ui_right\"" "$GUI_PREFS"
+          grep -F "colorPrimaryDark" "$STYLES"
+          grep -F "colorControlActivated" "$STYLES"
+          grep -F "_MOTION.mp4" "$WORKFLOW"
 
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
@@ -253,3 +282,5 @@ jobs:
 # Rebuild marker: validate standalone Live Photo encoder and MP4 muxer foundations.
 
 # Rebuild marker: verify Camera2 Live Photo surface session bridge and rollback.
+
+# Rebuild marker: verify Live Photo state handling, failure recovery and CamGo default UI.
