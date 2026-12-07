@@ -99,6 +99,15 @@ QHD/120 FPS is available natively only where the sensor/ISP, camera stream confi
 
 **Exit gate:** EIS state is correct on Camera1 and Camera2, survives camera reopen, is off in unsupported high-speed sessions, and never claims live software stabilization. Physical-device validation remains required.
 
+### Phase 3C: Active Camera2 FPS selection
+
+- The standard Camera2 Video path now checks the configured preview and MediaRecorder output durations together with exact H.264 encoder size/rate support.
+- Use the camera's original advertised AE FPS range. Apply the chosen effective capture cadence without synthesizing an unadvertised range.
+- Keep Camera1, unknown metadata, extensions, explicit manual FPS, timelapse/slow motion, and constrained high-speed modes on their separate existing paths.
+- Display the current video resolution and profile FPS in the viewfinder. Do not use panel refresh as a capture-rate source.
+
+**Exit gate:** build and unit tests pass; named physical devices verify the real encoded cadence, AE/session compatibility, dropped frames, and sustained thermal behavior.
+
 ### Phase 4: Tracker stabilizer
 Implement a standalone processing module:
 1. Timestamped frame input.
@@ -182,7 +191,7 @@ J2 Prime-class devices are compatibility targets for basic camera access and def
 - SAF source/destination comparison checks document IDs, and processing checks available cache space before allocating the encoded copy.
 - Encoder selection validates both frame dimensions and source frame rate; it no longer silently clamps export FPS to 120. Buffer overflow checks in CamGo modules are compatible with API 23.
 - `CameraCapabilityRegistry` reads per-camera facing, Camera2 level, normal AE FPS ranges, per-video-size minimum frame durations, constrained high-speed size/FPS profiles, focal lengths, zoom, flash, autofocus, RAW, OIS/EIS, plus device ABI, memory, gyroscope, advertised NNAPI feature and thermal state.
-- `CaptureFpsSelector` provides a preflight policy that intersects camera FPS ranges, configured-stream duration caps and encoder maximum FPS. It reports preview update pacing separately from encoded capture FPS; it is not wired into the live recording controller yet. Six FPS-selector tests passed in CI run #16.
+- `CaptureFpsSelector` is wired to standard Camera2 H.264 video profiles when exact preview/recorder stream durations and encoder size/rate metadata are available. The matching advertised AE range and selected target cadence are sent to the Camera2 preview request. This has passed source/CI validation only; no physical camera cadence has been verified.
 - Settings > Video > Device capabilities opens an on-device report. QHD/120 is presented only as a camera + H.264 encoder preflight candidate; it is not marked Native until a real constrained high-speed session and sustained recording pass.
 - `AdaptiveProcessingBudget` samples available RAM, app memory class, low-RAM status and thermal state before offline stabilization. It selects a 320×240, 480×360 or 640×480 tracking ceiling, permits one queued heavy task per workflow, and blocks when memory or thermal status is unsafe.
 - `SparseOpticalFlowTracker` and `OfflineVideoStabilizer` accept the adaptive tracking ceiling without changing output video dimensions.
@@ -202,7 +211,7 @@ This run passed the capability/adaptive-runtime and FPS/Live Photo static checks
 - Live Photo has been added as a planned feature in Phase 3A and the workflow doc; no still+motion capture or pre-shutter buffer is implemented yet.
 - The full viewfinder redesign remains open; the capability report and post-recording stabilization action are available in video settings.
 - The capability registry is a metadata/preflight inventory, not a completed camera session validator. Standard AE FPS ranges and per-size stream duration are now inventoried; high-speed candidates still require a constrained Camera2 session, compatible encoder configuration and sustained capture testing.
-- `CaptureFpsSelector` is implemented and unit-tested as a pure policy, but the camera capture controller does not yet apply its selection. Live Photo itself is planned, not implemented.
+- Automatic FPS is integrated only for standard Camera2 H.264 video with complete metadata. Camera1, unknown stream duration, extensions, manual FPS, slow-motion/timelapse and constrained high-speed remain on separate existing paths. Live Photo remains planned, not implemented.
 - Adaptive runtime is an initial entry-time RAM/thermal guard and tracking-resolution selector. It is not yet a process-wide scheduler, thermal callback controller, resumable job queue, or GPU/NNAPI execution manager.
 - No physical-device test has been run from this environment. API 23 legacy devices and low-memory hardware remain unverified.
 
