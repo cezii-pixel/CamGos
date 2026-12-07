@@ -201,7 +201,7 @@ public class MainUI {
 
     private UIPlacement computeUIPlacement() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(main_activity);
-        String ui_placement_string = sharedPreferences.getString(PreferenceKeys.UIPlacementPreferenceKey, "ui_top");
+        String ui_placement_string = sharedPreferences.getString(PreferenceKeys.UIPlacementPreferenceKey, "ui_right");
         switch( ui_placement_string ) {
             case "ui_left":
                 return UIPlacement.UIPLACEMENT_LEFT;
