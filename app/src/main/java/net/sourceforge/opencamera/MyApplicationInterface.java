@@ -3658,6 +3658,13 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         return success;
     }
 
+    /** Called by ImageSaver only after a standard still image is committed. */
+    public void onLivePhotoStillSaved(File stillFile, Uri stillUri, Date captureDate) {
+        if (main_activity != null) {
+            main_activity.onCamGosLivePhotoStillSaved(stillFile, stillUri, captureDate);
+        }
+    }
+
     @Override
     public boolean onPictureTaken(byte [] data, Date current_date, Location location) {
         if( MyDebug.LOG )
