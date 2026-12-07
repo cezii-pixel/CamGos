@@ -539,6 +539,9 @@ public class CamGosCoreTest {
 
         assertTrue(buffer.addSample(new byte[]{5}, 3_500_000L, false));
         assertTrue(buffer.addSample(new byte[]{6}, 4_000_000L, false));
+        // Do not let a second rolling window consume another byte budget while
+        // the completed capture still owns its encoded samples.
+        assertFalse(buffer.addSample(new byte[]{7}, 4_500_000L, true));
 
         LivePhotoSampleBuffer.CaptureSession completed = buffer.pollCompletedCapture();
         assertNotNull(completed);
@@ -547,6 +550,8 @@ public class CamGosCoreTest {
         assertEquals(6, completed.getSamples().size());
         assertEquals(1_000_000L, completed.getPostShutterDurationUs());
         assertEquals(2_500_000L, completed.getDurationUs());
+        assertTrue(buffer.addSample(new byte[]{8}, 5_000_000L, true));
+        assertEquals(1, buffer.getBufferedSampleCount());
     }
 
     @Test
