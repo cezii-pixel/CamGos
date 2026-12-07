@@ -2812,16 +2812,20 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 : R.drawable.camgos_control_surface);
         control.setColorFilter(getResources().getColor(
                 enabled ? R.color.camgos_stabilizer_active : R.color.camgos_text_primary));
-        control.setContentDescription(getString(enabled
-                ? (ready ? R.string.camgos_live_photo_accessibility_on
-                        : R.string.camgos_live_photo_accessibility_warming)
-                : R.string.camgos_live_photo_accessibility_off));
+        int stateDescription = !enabled ? R.string.camgos_live_photo_accessibility_off
+                : capturing ? R.string.camgos_live_photo_accessibility_capturing
+                : saving ? R.string.camgos_live_photo_accessibility_saving
+                : ready ? R.string.camgos_live_photo_accessibility_on
+                : R.string.camgos_live_photo_accessibility_warming;
+        control.setContentDescription(getString(stateDescription));
         TextView modeStatus = findViewById(R.id.camgos_viewfinder_mode);
         if (modeStatus != null && preview != null && !preview.isVideo()) {
-            modeStatus.setText(enabled
-                    ? (ready ? R.string.camgos_header_live_photo_on
-                            : R.string.camgos_header_live_photo_warming)
-                    : R.string.camgos_header_photo_mode);
+            int modeLabel = !enabled ? R.string.camgos_header_photo_mode
+                    : capturing ? R.string.camgos_header_live_photo_capturing
+                    : saving ? R.string.camgos_header_live_photo_saving
+                    : ready ? R.string.camgos_header_live_photo_on
+                    : R.string.camgos_header_live_photo_warming;
+            modeStatus.setText(modeLabel);
         }
     }
 
