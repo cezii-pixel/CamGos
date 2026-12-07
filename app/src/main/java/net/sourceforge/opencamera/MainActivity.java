@@ -2595,8 +2595,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             return;
         }
         if (preview.isCamGosLivePhotoEnabled()) {
-            if (preview.isCamGosLivePhotoBusy() || livePhotoPairWriting
-                    || pendingLivePhotoMotion != null
+            if (preview.isCamGosLivePhotoBusy() || livePhotoShutterAccepted
+                    || livePhotoPairWriting || pendingLivePhotoMotion != null
                     || pendingLivePhotoStillFile != null || pendingLivePhotoStillUri != null) {
                 android.widget.Toast.makeText(this,
                         R.string.camgos_live_photo_buffer_warming,
