@@ -7,6 +7,8 @@ import net.sourceforge.opencamera.cameracontroller.RawImage;
 //import net.sourceforge.opencamera.MainActivity;
 import net.sourceforge.opencamera.MyDebug;
 import net.sourceforge.opencamera.R;
+import net.sourceforge.opencamera.camgos.capability.CameraCapabilityRegistry;
+import net.sourceforge.opencamera.camgos.capability.CaptureFpsSelector;
 import net.sourceforge.opencamera.TakePhoto;
 import net.sourceforge.opencamera.ToastBoxer;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
@@ -351,6 +353,8 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private float capture_rate_factor = 1.0f; // should be 1.0f if has_capture_rate_factor is false; set lower than 1 for slow motion, higher than 1 for timelapse
     private boolean video_high_speed; // whether the current video mode requires high speed frame rate (note this may still be true even if is_video==false, so potentially we could switch photo/video modes without setting up the flag)
     private boolean supports_video_high_speed;
+    private CaptureFpsSelector.Selection camgos_auto_capture_fps_selection;
+    private boolean camgos_auto_fps_initialized;
     private final VideoQualityHandler video_quality_handler = new VideoQualityHandler();
 
     private Toast last_toast;
@@ -2084,6 +2088,8 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
      * @param preview_opened     For CameraController.startPreview().
      */
     public void setupCamera(boolean take_photo, boolean wait_until_started, Runnable preview_opened) {
+        camgos_auto_capture_fps_selection = null;
+        camgos_auto_fps_initialized = false;
         if( MyDebug.LOG )
             Log.d(TAG, "setupCamera()");
         long debug_time = 0;
@@ -3612,6 +3618,69 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         return camcorder_profile;
     }
 
+    /**
+     * Select a standard Camera2 capture cadence only after the actual preview
+     * size and recorder size are configured. Camera1, constrained high-speed,
+     * extensions, explicit FPS preferences and unknown stream metadata retain
+     * the upstream CamcorderProfile behavior.
+     */
+    private void configureCamGosAutomaticCaptureFps(VideoProfile profile,
+                                                    String fpsPreference,
+                                                    List<int []> reportedRanges) {
+        camgos_auto_capture_fps_selection = null;
+        camgos_auto_fps_initialized = false;
+        if (!is_video || camera_controller == null
+                || !fpsPreference.equals("default")
+                || has_capture_rate_factor || video_high_speed
+                || camera_controller.isCameraExtension()
+                || !using_android_l
+                || profile.videoCodec != MediaRecorder.VideoEncoder.H264
+                || profile.videoFrameWidth <= 0 || profile.videoFrameHeight <= 0
+                || reportedRanges == null || reportedRanges.isEmpty()) {
+            return;
+        }
+
+        long streamDurationNs = camera_controller.getMinimumVideoSessionFrameDurationNs(
+                profile.videoFrameWidth, profile.videoFrameHeight);
+        if (streamDurationNs <= 0L) {
+            return;
+        }
+
+        int encoderMaxFps = CameraCapabilityRegistry.getMaxSupportedEncoderFrameRate(
+                "video/avc", profile.videoFrameWidth, profile.videoFrameHeight, 120);
+        if (encoderMaxFps <= 0) {
+            return;
+        }
+
+        List<CaptureFpsSelector.FpsRange> cameraRanges = new ArrayList<>();
+        for (int [] reported : reportedRanges) {
+            if (reported == null || reported.length < 2
+                    || reported[0] <= 0 || reported[1] < reported[0]) {
+                continue;
+            }
+            int minFps = Math.round(reported[0] / 1000.0f);
+            int maxFps = Math.round(reported[1] / 1000.0f);
+            if (minFps > 0 && maxFps >= minFps) {
+                cameraRanges.add(new CaptureFpsSelector.FpsRange(minFps, maxFps));
+            }
+        }
+        camgos_auto_capture_fps_selection =
+                CaptureFpsSelector.selectExactCameraRange(
+                        cameraRanges, streamDurationNs, encoderMaxFps, 0);
+        if (camgos_auto_capture_fps_selection != null) {
+            profile.videoFrameRate = camgos_auto_capture_fps_selection.captureFps;
+            profile.videoCaptureRate = camgos_auto_capture_fps_selection.captureFps;
+            camgos_auto_fps_initialized = true;
+            if (MyDebug.LOG) {
+                Log.d(TAG, "CamGo automatic video FPS: "
+                        + profile.videoFrameWidth + "x" + profile.videoFrameHeight
+                        + " at " + profile.videoFrameRate + " FPS; AE range "
+                        + camgos_auto_capture_fps_selection.cameraRangeMinFps
+                        + "-" + camgos_auto_capture_fps_selection.cameraRangeMaxFps);
+            }
+        }
+    }
+
     /** Returns a profile describing the currently selected video quality. The returned VideoProfile
      *  will usually encapsulate a CamcorderProfile (VideoProfile.getCamcorderProfile() will return
      *  non-null), but not always (e.g., for slow motion mode).
@@ -3708,6 +3777,14 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 if( MyDebug.LOG )
                     Log.d(TAG, "fps invalid format, can't parse to int: " + fps_value);
             }
+        }
+
+        // Once setup has configured the standard Camera2 streams, reuse the
+        // selected rate for every subsequent VideoProfile consumer, including
+        // the MediaRecorder setup and viewfinder format line.
+        if (camgos_auto_fps_initialized && camgos_auto_capture_fps_selection != null) {
+            video_profile.videoFrameRate = camgos_auto_capture_fps_selection.captureFps;
+            video_profile.videoCaptureRate = camgos_auto_capture_fps_selection.captureFps;
         }
 
         if( !bitrate_value.equals("default") ) {
@@ -4935,8 +5012,14 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private void setPreviewFps() {
         if( MyDebug.LOG )
             Log.d(TAG, "setPreviewFps()");
+        // Clear any selection from the previous camera/mode before creating
+        // the base profile for this already-configured preview session.
+        camgos_auto_capture_fps_selection = null;
+        camgos_auto_fps_initialized = false;
         VideoProfile profile = getVideoProfile();
         List<int []> fps_ranges = camera_controller.getSupportedPreviewFpsRange();
+        configureCamGosAutomaticCaptureFps(
+                profile, applicationInterface.getVideoFPSPref(), fps_ranges);
         if( fps_ranges == null || fps_ranges.isEmpty() ) {
             if( MyDebug.LOG )
                 Log.d(TAG, "fps_ranges not available");
@@ -4947,6 +5030,12 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             // don't set preview fps if using camera extension
             // (important not to return here however - still want to call
             // camera_controller.clearPreviewFpsRange() to clear a previously set fps)
+        }
+        else if( this.is_video && camgos_auto_capture_fps_selection != null ) {
+            selected_fps = new int[] {
+                    camgos_auto_capture_fps_selection.cameraRangeMinFps * 1000,
+                    camgos_auto_capture_fps_selection.cameraRangeMaxFps * 1000
+            };
         }
         else if( this.is_video ) {
             // For Nexus 5 and Nexus 6, we need to set the preview fps using matchPreviewFpsToVideo to avoid problem of dark preview in low light, as described above.
@@ -5000,7 +5089,13 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         if( selected_fps != null ) {
             if( MyDebug.LOG )
                 Log.d(TAG, "set preview fps range: " + Arrays.toString(selected_fps));
-            camera_controller.setPreviewFpsRange(selected_fps[0], selected_fps[1]);
+            if (camgos_auto_capture_fps_selection != null) {
+                camera_controller.setPreviewFpsRange(
+                        selected_fps[0], selected_fps[1],
+                        camgos_auto_capture_fps_selection.captureFps);
+            } else {
+                camera_controller.setPreviewFpsRange(selected_fps[0], selected_fps[1]);
+            }
         }
         else if( using_android_l ) {
             camera_controller.clearPreviewFpsRange();
