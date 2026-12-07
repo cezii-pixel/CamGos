@@ -1869,6 +1869,13 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if( MyDebug.LOG )
             Log.d(TAG, "clickedTakePhoto");
         if (preview != null && preview.isCamGosLivePhotoEnabled()
+                && !preview.isCamGosLivePhotoReady()) {
+            android.widget.Toast.makeText(this,
+                    R.string.camgos_live_photo_buffer_warming,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (preview != null && preview.isCamGosLivePhotoEnabled()
                 && (preview.isCamGosLivePhotoBusy() || livePhotoPairWriting
                 || pendingLivePhotoMotion != null
                 || pendingLivePhotoStillFile != null || pendingLivePhotoStillUri != null)) {
@@ -2507,6 +2514,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             if (captureFormat != null) {
                 captureFormat.setVisibility(View.GONE);
             }
+            updateCamGosLivePhotoUi();
             return;
         }
 
