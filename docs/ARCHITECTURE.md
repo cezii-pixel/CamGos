@@ -83,7 +83,11 @@ For each video resolution, build one candidate from the camera's advertised AE F
 
 `LivePhotoSampleBuffer` is the first isolated part of this pipeline. It accepts already-encoded access units, requires a key frame at the head of the rolling window, enforces monotonic presentation timestamps, and trims old samples only when a later key frame is available. It creates one pre-/post-shutter capture window at a time, shares immutable sample payloads with the capture snapshot, enforces one combined byte budget, and exposes completion/failure/abort state.
 
-This class is deliberately not a camera feature on its own. No Camera2 output surface feeds it yet; it does not own a MediaCodec encoder, MediaMuxer, still capture, MediaStore pairing, audio track, or UI toggle. The nine JVM tests use synthetic encoded sample payloads and validate the buffer contract only, including the combined pre-roll plus post-roll duration cap.
+This class is deliberately not a camera feature on its own. No Camera2 output surface feeds it yet; it does not own a MediaCodec encoder, MediaMuxer, still capture, MediaStore pairing, audio track, or UI toggle. The ten JVM tests use synthetic encoded sample payloads and validate the buffer contract only, including late encoder callback alignment and the combined pre-roll plus post-roll duration cap.
+
+`LivePhotoEncoder` now configures an H.264 surface-input encoder and forwards encoded access units into the bounded buffer. It marks the still shutter with Camera2's sensor timestamp and delivers completed capture windows on the main thread. `LivePhotoVideoMuxer` writes a completed window into an MP4 sidecar with rebased monotonic timestamps, orientation hint, a same-directory temporary file, cancellation checks and no-overwrite commit semantics.
+
+These components are not yet attached to a Camera2 capture session or gallery save flow. They do not make Live Photo available in the viewfinder by themselves.
 
 ### FrameSource / FrameSink
 Use timestamped frames, explicit pixel format, dimensions, row stride, and ownership/lifetime contract. Do not let frame buffers escape their valid lifetime.
