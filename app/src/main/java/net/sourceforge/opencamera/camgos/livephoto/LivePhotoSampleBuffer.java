@@ -140,6 +140,14 @@ public final class LivePhotoSampleBuffer {
             return null;
         }
 
+        // Include the key-frame lead-in in the actual retained duration. The
+        // first key frame may predate the requested pre-roll boundary.
+        long captureStartUs = preShutterSamples.get(0).presentationTimeUs;
+        if (postWindowEndUs < captureStartUs
+                || postWindowEndUs - captureStartUs > maxBufferedDurationUs) {
+            return null;
+        }
+
         activeCapture = new CaptureSession(
                 shutterTimestampUs, postWindowEndUs, preShutterSamples, captureBytes);
         return activeCapture;
