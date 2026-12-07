@@ -79,15 +79,43 @@ public final class CameraCapabilityRegistry {
     public static final class VideoSize {
         public final int width;
         public final int height;
+        /** Minimum duration of one output frame, in nanoseconds; zero means unknown. */
+        public final long minimumFrameDurationNs;
 
         private VideoSize(int width, int height) {
+            this(width, height, 0L);
+        }
+
+        private VideoSize(int width, int height, long minimumFrameDurationNs) {
             this.width = width;
             this.height = height;
+            this.minimumFrameDurationNs = Math.max(0L, minimumFrameDurationNs);
+        }
+
+        public int getEstimatedMaximumFps() {
+            return minimumFrameDurationNs > 0L
+                    ? (int) Math.min(Integer.MAX_VALUE,
+                    1_000_000_000L / minimumFrameDurationNs) : 0;
         }
 
         @Override
         public String toString() {
             return width + " × " + height;
+        }
+    }
+
+    public static final class VideoFpsRange {
+        public final int minFps;
+        public final int maxFps;
+
+        private VideoFpsRange(int minFps, int maxFps) {
+            this.minFps = minFps;
+            this.maxFps = maxFps;
+        }
+
+        @Override
+        public String toString() {
+            return minFps + "–" + maxFps + " FPS";
         }
     }
 
@@ -121,6 +149,7 @@ public final class CameraCapabilityRegistry {
         public final float maxDigitalZoom;
         public final String focalLengths;
         public final List<VideoSize> videoSizes;
+        public final List<VideoFpsRange> standardFpsRanges;
         public final List<HighSpeedProfile> highSpeedProfiles;
         public final boolean qhd120CameraPreflight;
         public final boolean qhd120CombinedPreflight;
@@ -132,6 +161,7 @@ public final class CameraCapabilityRegistry {
                                boolean electronicStabilizationAvailable,
                                float maxDigitalZoom, String focalLengths,
                                List<VideoSize> videoSizes,
+                               List<VideoFpsRange> standardFpsRanges,
                                List<HighSpeedProfile> highSpeedProfiles,
                                boolean qhd120CameraPreflight,
                                boolean qhd120CombinedPreflight) {
@@ -147,6 +177,8 @@ public final class CameraCapabilityRegistry {
             this.maxDigitalZoom = maxDigitalZoom;
             this.focalLengths = focalLengths;
             this.videoSizes = Collections.unmodifiableList(new ArrayList<>(videoSizes));
+            this.standardFpsRanges = Collections.unmodifiableList(
+                    new ArrayList<>(standardFpsRanges));
             this.highSpeedProfiles = Collections.unmodifiableList(
                     new ArrayList<>(highSpeedProfiles));
             this.qhd120CameraPreflight = qhd120CameraPreflight;
@@ -358,6 +390,7 @@ public final class CameraCapabilityRegistry {
         StreamConfigurationMap map = characteristics.get(
                 CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
         List<VideoSize> videoSizes = readVideoSizes(map);
+        List<VideoFpsRange> standardFpsRanges = readStandardFpsRanges(characteristics);
         List<HighSpeedProfile> highSpeedProfiles = readHighSpeedProfiles(map,
                 contains(capabilities,
                         CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_CONSTRAINED_HIGH_SPEED_VIDEO));
@@ -378,9 +411,39 @@ public final class CameraCapabilityRegistry {
                 maxZoom == null ? 1.0f : maxZoom,
                 formatFocalLengths(focalLengthsValue),
                 videoSizes,
+                standardFpsRanges,
                 highSpeedProfiles,
                 cameraSupportsQhd120,
                 hasEncoderAndCameraCandidate);
+    }
+
+    private static List<VideoFpsRange> readStandardFpsRanges(
+            CameraCharacteristics characteristics) {
+        List<VideoFpsRange> result = new ArrayList<>();
+        try {
+            Range<Integer>[] ranges = characteristics.get(
+                    CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+            if (ranges != null) {
+                for (Range<Integer> range : ranges) {
+                    if (range != null && range.getLower() > 0
+                            && range.getUpper() >= range.getLower()) {
+                        result.add(new VideoFpsRange(
+                                range.getLower(), range.getUpper()));
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Keep the standard FPS inventory empty when firmware metadata is malformed.
+        }
+        Collections.sort(result, new Comparator<VideoFpsRange>() {
+            @Override
+            public int compare(VideoFpsRange first, VideoFpsRange second) {
+                int maxOrder = Integer.compare(first.maxFps, second.maxFps);
+                return maxOrder != 0 ? maxOrder
+                        : Integer.compare(first.minFps, second.minFps);
+            }
+        });
+        return result;
     }
 
     private static List<VideoSize> readVideoSizes(StreamConfigurationMap map) {
@@ -393,7 +456,15 @@ public final class CameraCapabilityRegistry {
             if (sizes != null) {
                 for (Size size : sizes) {
                     if (size != null) {
-                        result.add(new VideoSize(size.getWidth(), size.getHeight()));
+                        long minDurationNs = 0L;
+                        try {
+                            minDurationNs = map.getOutputMinFrameDuration(
+                                    MediaRecorder.class, size);
+                        } catch (RuntimeException ignored) {
+                            // Some vendor maps omit duration metadata for advertised sizes.
+                        }
+                        result.add(new VideoSize(
+                                size.getWidth(), size.getHeight(), minDurationNs));
                     }
                 }
             }
