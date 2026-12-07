@@ -616,6 +616,14 @@ public abstract class CameraController {
     public abstract int getExposureCompensation();
     public abstract boolean setExposureCompensation(int new_exposure);
     public abstract void setPreviewFpsRange(int min, int max);
+    /**
+     * Sets an advertised AE range while targeting a compatible capture cadence.
+     * Backends without an independent sensor-frame-duration control keep their
+     * standard range behavior.
+     */
+    public void setPreviewFpsRange(int min, int max, int targetFps) {
+        setPreviewFpsRange(min, max);
+    }
     public abstract void clearPreviewFpsRange();
     public abstract List<int []> getSupportedPreviewFpsRange(); // result depends on setting of setVideoHighSpeed()
 
