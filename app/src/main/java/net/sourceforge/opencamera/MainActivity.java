@@ -157,6 +157,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private Uri pendingLivePhotoStillUri;
     private Date pendingLivePhotoStillDate;
     private boolean livePhotoPairWriting;
+    private boolean livePhotoShutterAccepted;
 
     private TextToSpeech textToSpeech;
     private boolean textToSpeechSuccess;
@@ -2608,9 +2609,15 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             clearPendingLivePhotoPair();
             boolean started = preview.startCamGosLivePhoto(new LivePhotoEncoder.Listener() {
                 @Override
+                public void onCaptureStarted() {
+                    runOnUiThread(() -> livePhotoShutterAccepted = true);
+                }
+
+                @Override
                 public void onCaptureCompleted(LivePhotoSampleBuffer.CaptureSession capture,
                                                MediaFormat encoderOutputFormat) {
                     runOnUiThread(() -> {
+                        livePhotoShutterAccepted = false;
                         pendingLivePhotoMotion = capture;
                         pendingLivePhotoEncoderFormat = encoderOutputFormat;
                         maybeWritePendingLivePhotoPair();
@@ -2620,6 +2627,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 @Override
                 public void onCaptureError(String reason) {
                     runOnUiThread(() -> {
+                        livePhotoShutterAccepted = false;
                         clearPendingLivePhotoPair();
                         if (preview != null && preview.isCamGosLivePhotoEnabled()) {
                             android.widget.Toast.makeText(MainActivity.this,
@@ -2660,7 +2668,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     /** Called after ImageSaver has committed the still photo to its final location. */
     public void onCamGosLivePhotoStillSaved(File stillFile, Uri stillUri, Date captureDate) {
         runOnUiThread(() -> {
-            if (preview == null || !preview.isCamGosLivePhotoEnabled()) {
+            if (preview == null || !preview.isCamGosLivePhotoEnabled()
+                    || (!livePhotoShutterAccepted && pendingLivePhotoMotion == null)) {
                 return;
             }
             pendingLivePhotoStillFile = stillFile;
@@ -2735,6 +2744,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     }
 
     private void clearPendingLivePhotoPair() {
+        livePhotoShutterAccepted = false;
         pendingLivePhotoMotion = null;
         pendingLivePhotoEncoderFormat = null;
         pendingLivePhotoStillFile = null;
