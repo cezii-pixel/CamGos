@@ -41,11 +41,11 @@ This is an **offline** stabilization workflow. It is not yet connected to live c
 
 ## Verification
 
-The latest CI run on December 6, 2026 (run #14) passed all 20 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
+The latest CI run on December 7, 2026 (run #16) passed all 26 JVM unit tests, assembled the CamGo-branded debug APK, verified package ID `com.camgos.camera`, launcher label `CamGo’s`, and version `0.1.0-dev`, then uploaded the `CamGos-debug` artifact.
 
-[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47670671821)
+[Open the latest passing CI run](https://github.com/cezii-pixel/CamGos/actions/runs/47759403624)
 
-The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The latest build/test status is recorded in the project plan and [CI run #14](https://github.com/cezii-pixel/CamGos/actions/runs/47670671821). Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
+The offline processor now retains each preceding frame for optical-flow tracking, checks encoder size/FPS support before export, rejects existing output paths, uses unique temporary files, checks SAF document identity and cache capacity, and uses API 23-compatible overflow guards. It now uses an entry-time RAM/thermal budget to choose the tracking working size or block unsafe work. The capability report now includes standard camera AE FPS ranges and per-size stream-duration estimates. The `CaptureFpsSelector` policy is covered by 26 passing JVM tests but is not yet connected to the live recording controller. See [CI run #16](https://github.com/cezii-pixel/CamGos/actions/runs/47759403624). Codec/audio-sync behavior and stabilization quality still require real-video and physical-device validation.
 
 ## Remaining work
 
@@ -55,7 +55,7 @@ The offline processor now retains each preceding frame for optical-flow tracking
 - AI telephoto model, burst alignment/fusion, and tiled super-resolution runtime.
 - Full viewfinder redesign and additional camera-control integration.
 - Full adaptive scheduler, including thermal monitoring while a job is running, cross-screen/process job serialization, resumable jobs and measured GPU/NNAPI execution.
-- Live Photo: full-resolution still plus paired pre-/post-shutter motion clip, compressed rolling buffer, camera-session integration, HD/FPS selection and Camera1 fallback. See [the capture workflow](docs/WORKFLOW.md).
+- Live Photo: full-resolution still plus paired pre-/post-shutter motion clip, compressed rolling buffer, camera-session integration, HD/FPS selection and Camera1 fallback. It is planned, not yet implemented. See [the capture workflow](docs/WORKFLOW.md).
 - API 23 legacy-device, low-memory, thermal, and storage-pressure validation.
 - Release signing, privacy/security review, and GPL corresponding-source packaging.
 
