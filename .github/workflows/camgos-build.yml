@@ -134,6 +134,39 @@ jobs:
           grep -F "!supports_video_stabilization" "$PREVIEW"
           grep -F "The stabilizer icon appears only in Video mode" "$UI_DOC"
 
+      - name: Verify active Camera2 FPS policy and viewfinder capture format
+        run: |
+          CONTROLLER="app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController.java"
+          CONTROLLER2="app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java"
+          CAPABILITIES="app/src/main/java/net/sourceforge/opencamera/camgos/capability/CameraCapabilityRegistry.java"
+          SELECTOR="app/src/main/java/net/sourceforge/opencamera/camgos/capability/CaptureFpsSelector.java"
+          PREVIEW="app/src/main/java/net/sourceforge/opencamera/preview/Preview.java"
+          CAMERA="app/src/main/java/net/sourceforge/opencamera/MainActivity.java"
+          APP_INTERFACE="app/src/main/java/net/sourceforge/opencamera/MyApplicationInterface.java"
+          LAYOUT="app/src/main/res/layout/activity_main.xml"
+          STRINGS="app/src/main/res/values/strings.xml"
+          TESTS="app/src/test/java/net/sourceforge/opencamera/camgos/CamGosCoreTest.java"
+          WORKFLOW="docs/WORKFLOW.md"
+          PLAN="docs/PROJECT_PLAN.md"
+          grep -F "getMinimumVideoSessionFrameDurationNs" "$CONTROLLER"
+          grep -F "getMinimumVideoSessionFrameDurationNs" "$CONTROLLER2"
+          grep -F "getMaxSupportedEncoderFrameRate" "$CAPABILITIES"
+          grep -F "getSupportedFrameRatesFor" "$CAPABILITIES"
+          grep -F "selectExactCameraRange" "$SELECTOR"
+          grep -F "configureCamGosAutomaticCaptureFps" "$PREVIEW"
+          grep -F "camgos_auto_fps_initialized" "$PREVIEW"
+          grep -F "setPreviewFpsRange(min, max, targetFps)" "$CONTROLLER"
+          grep -F "target cadence" "$CONTROLLER2"
+          grep -F "camgos_viewfinder_capture_format" "$CAMERA"
+          grep -F "camgos_viewfinder_capture_format" "$LAYOUT"
+          grep -F "camgos_header_capture_format" "$STRINGS"
+          grep -F "updateCamGosStabilizerUi();" "$CAMERA"
+          grep -F "main_activity.updateCamGosStabilizerUi();" "$APP_INTERFACE"
+          grep -F "exactFpsSelectionRetainsOriginalAdvertisedRangeWhenStreamCapsRate" "$TESTS"
+          grep -F "exactFpsSelectionCanUseFullAdvertisedRangeWhenStreamAllowsIt" "$TESTS"
+          grep -F "Active automatic FPS selection" "$WORKFLOW"
+          grep -F "Active Camera2 FPS selection" "$PLAN"
+
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
